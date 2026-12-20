@@ -1,1 +1,231 @@
-<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>XSA9 Portal</title></head><body><p>Hazırlanıyor…</p></body></html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>XSA9 Portal</title>
+<style>
+:root{
+  --bg:#EEF2F6; --surface:#FFFFFF; --surface-2:#F5F7FA;
+  --ink:#0F1B2D; --ink-2:#2F3F57; --muted:#55667D;
+  --line:#E1E7EF; --sep:#B7C3D4;
+  --accent:#1F5BD8; --accent-soft:#E7EEFD; --on-accent:#FFFFFF;
+  --red:#B42318; --red-soft:#FDECEA; --green:#16704A; --green-soft:#E3F2E9;
+  --input-bg:#FFFFFF; --input-line:#C5D0DE; --code-bg:#F7F9FC;
+  --radius:14px; --radius-sm:8px;
+  --font:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;
+  --mono:'Cascadia Mono',Consolas,'SFMono-Regular',Menlo,monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0A1019; --surface:#111927; --surface-2:#172235;
+  --ink:#E7EDF6; --ink-2:#C2CDDC; --muted:#93A2B8;
+  --line:#223047; --sep:#3A4B66;
+  --accent:#6E9FFF; --accent-soft:#15264A; --on-accent:#0A1019;
+  --red:#FF8A80; --red-soft:#3A1616; --green:#5ED39B; --green-soft:#10301F;
+  --input-bg:#0C1420; --input-line:#34455F; --code-bg:#0C1420;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:9px;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800;font-size:13px}
+h1{margin:0;font-size:17px;font-weight:650}
+.sub{color:var(--muted);font-size:12px}
+.spacer{flex:1}
+main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.card h2{margin:0 0 2px;font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+.ver{font-size:11px;font-weight:600;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 7px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn{height:36px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--sep);background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.small{height:30px;padding:0 10px;font-size:12.5px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--surface-2)}
+.ico{width:16px;height:16px;flex:none}
+.tool{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.tool .txt{flex:1;min-width:220px}
+.lock{display:flex;flex-direction:column;gap:10px}
+.lock input[type=password]{height:38px;width:min(340px,100%);background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 12px;font-size:14px}
+.lock input[type=password]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.msg{font-size:12.5px;font-weight:600}
+.msg.err{color:var(--red)} .msg.ok{color:var(--green)} .msg.info{color:var(--muted);font-weight:500}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .nm{font-weight:600}
+.item .pg{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;gap:6px}
+.grp{font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 2px}
+.grp:first-child{margin-top:0}
+.search{height:32px;width:220px;background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13px}
+.viewer{display:flex;flex-direction:column;gap:8px}
+.viewer pre{margin:0;max-height:70vh;overflow:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;font:12px/1.55 var(--mono);white-space:pre;tab-size:4}
+.foot{color:var(--muted);font-size:11.5px;text-align:center}
+[hidden]{display:none!important}
+@media (max-width:620px){.item{grid-template-columns:minmax(0,1fr)}.acts{flex-wrap:wrap}.search{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">X9</div>
+  <div><h1>XSA9 Portal</h1><div class="sub" id="upd">Araçlar ve kodlar</div></div>
+  <div class="spacer"></div>
+  <button class="btn ghost small" id="themeBtn" type="button" title="Açık / koyu tema">Tema</button>
+</header>
+<main>
+  <section class="card tool">
+    <div class="txt">
+      <h2>TRB Follow Up Rapor Aracı <span class="ver" id="trbVer"></span></h2>
+      <div class="sub">Saatlik TRB Follow Up Excel raporu. Çalışma ve kayıtlar bu tarayıcıda saklanır.</div>
+    </div>
+    <a class="btn primary" href="trb/" target="_blank" rel="noopener">Aç</a>
+  </section>
+
+  <section class="card" id="lockCard">
+    <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Kodlar</h2>
+    <div class="sub" style="margin-bottom:12px">Script'lerin ve araçların kodları şifreli saklanır; görmek için şifreyi gir.</div>
+    <form class="lock" id="lockForm" autocomplete="off">
+      <input type="password" id="pw" placeholder="Şifre" autocomplete="current-password" aria-label="Şifre">
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="remember"> Bu bilgisayarda hatırla</label>
+      </div>
+      <div class="row"><button class="btn primary" type="submit" id="unlockBtn">Aç</button><span class="msg" id="lockMsg" aria-live="polite"></span></div>
+    </form>
+  </section>
+
+  <section class="card" id="codeCard" hidden>
+    <div class="row" style="margin-bottom:10px">
+      <h2 style="margin:0">Kodlar</h2><span class="sub" id="codeInfo"></span>
+      <div class="spacer"></div>
+      <input class="search" id="q" placeholder="Ara…" aria-label="Kodlarda ara">
+      <button class="btn small" id="lockBtn" type="button" title="Kodları kapat; hatırlanan şifreyi bu bilgisayardan sil">Kilitle</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section class="card viewer" id="viewer" hidden>
+    <div class="row"><h2 style="margin:0" id="vTitle"></h2><div class="spacer"></div>
+      <button class="btn small" type="button" data-v="copy">Kopyala</button>
+      <button class="btn small" type="button" data-v="dl">İndir</button>
+      <button class="btn small" type="button" data-v="close">Kapat</button></div>
+    <pre id="vCode"></pre>
+  </section>
+  <div class="foot">Bu sayfa arama motorlarına kapalıdır. Kodlar tarayıcıda, şifreyle çözülür.</div>
+</main>
+<script>
+{
+const $ = s => document.querySelector(s);
+const KEY_STORE = 'xsa9_portal_k', THEME_KEY = 'trb_rapor_araci_theme';
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const toB64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data = null, cur = null;
+
+function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); }
+try{ applyTheme(localStorage.getItem(THEME_KEY) || 'light'); }catch(e){ applyTheme('light'); }
+$('#themeBtn').addEventListener('click', () => {
+  const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(n); try{ localStorage.setItem(THEME_KEY, n); }catch(e){}
+});
+
+const getJson = async u => { const r = await fetch(u + '?t=' + Date.now(), { cache:'no-store' }); if(!r.ok) throw new Error(r.status); return r.json(); };
+getJson('surum.json').then(s => {
+  $('#trbVer').textContent = 'V' + s.trb;
+  $('#upd').textContent = 'Son güncelleme ' + new Date(s.at).toLocaleString('tr-TR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}).catch(() => {});
+
+async function openWithKey(raw){
+  const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const enc = await getJson('kodlar.json');
+  const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(enc.iv) }, k, b64(enc.ct));
+  const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return JSON.parse(txt);
+}
+async function unwrap(pw){
+  let w;
+  try{ w = await getJson('anahtar.json'); }catch(e){ throw new Error('nopw'); }
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const kek = await crypto.subtle.deriveKey({ name:'PBKDF2', hash:'SHA-256', salt:b64(w.salt), iterations:w.iter }, base, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+  try{ return await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(w.iv) }, kek, b64(w.ct)); }
+  catch(e){ throw new Error('badpw'); }
+}
+function show(d){
+  data = d;
+  $('#lockCard').hidden = true; $('#codeCard').hidden = false;
+  $('#codeInfo').textContent = d.files.length + ' dosya · ' + new Date(d.at).toLocaleString('tr-TR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+  renderList();
+}
+function renderList(){
+  const q = $('#q').value.trim().toLocaleLowerCase('tr');
+  const groups = [['script', "Script'ler (Tampermonkey)"], ['tool', 'HTML araçları']];
+  $('#list').innerHTML = groups.map(([kind, title]) => {
+    const rows = data.files.map((f, i) => ({ f, i })).filter(({ f }) => f.kind === kind
+      && (!q || (f.name + ' ' + f.file).toLocaleLowerCase('tr').includes(q) || f.code.toLocaleLowerCase('tr').includes(q)));
+    if(!rows.length) return '';
+    return `<div class="grp">${title}</div>` + rows.map(({ f, i }) => `<div class="item"><div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div>
+      <span></span><div class="acts"><button class="btn small" type="button" data-a="view" data-i="${i}">Kod</button><button class="btn small" type="button" data-a="copy" data-i="${i}">Kopyala</button><button class="btn small" type="button" data-a="dl" data-i="${i}">İndir</button></div></div>`).join('');
+  }).join('') || '<div class="sub">Eşleşen dosya yok.</div>';
+}
+async function copy(f, btn){
+  try{ await navigator.clipboard.writeText(f.code); const t = btn.textContent; btn.textContent = 'Kopyalandı ✓'; setTimeout(() => btn.textContent = t, 1400); }
+  catch(e){ btn.textContent = 'Kopyalanamadı'; }
+}
+function download(f){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([f.code], { type: f.dl.endsWith('.html') ? 'text/html' : 'text/plain' }));
+  a.download = f.dl; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if(!b) return;
+  const f = data.files[+b.dataset.i];
+  if(b.dataset.a === 'copy') copy(f, b);
+  else if(b.dataset.a === 'dl') download(f);
+  else { cur = f; $('#vTitle').textContent = f.name + ' · V' + f.version; $('#vCode').textContent = f.code; $('#viewer').hidden = false; $('#viewer').scrollIntoView({ behavior:'smooth' }); }
+});
+$('#viewer').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if(!b || !cur) return;
+  if(b.dataset.v === 'copy') copy(cur, b);
+  else if(b.dataset.v === 'dl') download(cur);
+  else { $('#viewer').hidden = true; cur = null; }
+});
+$('#q').addEventListener('input', renderList);
+$('#lockForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('#pw').value, msg = $('#lockMsg');
+  if(!pw){ msg.className = 'msg err'; msg.textContent = 'Şifreyi yaz.'; return; }
+  msg.className = 'msg info'; msg.textContent = 'Açılıyor…'; $('#unlockBtn').disabled = true;
+  try{
+    const raw = await unwrap(pw);
+    const d = await openWithKey(raw);
+    if($('#remember').checked){ try{ localStorage.setItem(KEY_STORE, toB64(raw)); }catch(err){} }
+    $('#pw').value = ''; msg.textContent = ''; show(d);
+  }catch(err){
+    msg.className = 'msg err';
+    msg.textContent = err.message === 'badpw' ? 'Şifre yanlış.' : err.message === 'nopw' ? 'Şifre henüz belirlenmedi.' : 'Kodlar yüklenemedi (' + err.message + ').';
+  }finally{ $('#unlockBtn').disabled = false; }
+});
+$('#lockBtn').addEventListener('click', () => {
+  try{ localStorage.removeItem(KEY_STORE); }catch(e){}
+  data = null; cur = null; $('#list').innerHTML = ''; $('#viewer').hidden = true; $('#codeCard').hidden = true; $('#lockCard').hidden = false;
+});
+(async () => {
+  let k = null; try{ k = localStorage.getItem(KEY_STORE); }catch(e){}
+  if(!k) return;
+  try{ show(await openWithKey(b64(k))); }
+  catch(e){ try{ localStorage.removeItem(KEY_STORE); }catch(_){} }   // şifre değiştiyse hatırlanan anahtar geçersiz
+})();
+}
+</script>
+</body>
+</html>

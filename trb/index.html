@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRB Follow Up — Rapor Aracı</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+/* =====================================================================
+   TRB FOLLOW UP — TASARIM SİSTEMİ (Vardiya Takip ile aynı dil)
+   Tek kaynak: aşağıdaki token'lar. Mavi = ana eylem / seçili, Yeşil = tamam,
+   Turuncu = dikkat (kilitli saat, bekleyen), Kırmızı = silme / sorun.
+   ===================================================================== */
+:root{
+  --bg:#EEF2F6; --surface:#FFFFFF; --surface-2:#F5F7FA; --head-bg:#F3F6FA;
+  --ink:#0F1B2D; --ink-2:#2F3F57; --muted:#55667D;
+  --line:#E1E7EF; --sep:#B7C3D4;
+  --accent:#1F5BD8; --accent-soft:#E7EEFD; --on-accent:#FFFFFF;
+  --red:#B42318; --red-soft:#FDECEA;
+  --green:#16704A; --green-soft:#E3F2E9;
+  --orange:#B54708; --orange-soft:#FEEFE3;
+  --note-bg:#FEF7DC; --note-ink:#5C4500;
+  --input-bg:#FFFFFF; --input-line:#C5D0DE;
+  --checker-a:#F1F4F8; --checker-b:#E9EDF3;
+  --radius:14px; --radius-sm:8px;
+  --font:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;
+  --shadow-pop:0 12px 28px rgba(15,27,45,.18);
+  --scheme:light; color-scheme:light;
+  /* eski adlar (JS şablonlarında kullanılanlar) */
+  --panel:var(--surface); --panel2:var(--surface-2); --text:var(--ink); --text-dim:var(--muted);
+  --line-soft:var(--line); --amber:var(--accent); --amber-dim:var(--accent-soft); --teal:var(--green); --teal-dim:var(--green-soft);
+}
+:root[data-theme="dark"]{
+  --bg:#0A1019; --surface:#111927; --surface-2:#172235; --head-bg:#152033;
+  --ink:#E7EDF6; --ink-2:#C2CDDC; --muted:#93A2B8;
+  --line:#223047; --sep:#3A4B66;
+  --accent:#6E9FFF; --accent-soft:#15264A; --on-accent:#0A1019;
+  --red:#FF8A80; --red-soft:#3A1616;
+  --green:#5ED39B; --green-soft:#10301F;
+  --orange:#FDBA74; --orange-soft:#3B230F;
+  --note-bg:#2B2408; --note-ink:#FDE68A;
+  --input-bg:#0C1420; --input-line:#34455F;
+  --checker-a:#0F1724; --checker-b:#0C131E;
+  --shadow-pop:0 12px 28px rgba(0,0,0,.5);
+  --scheme:dark; color-scheme:dark;
+}
+
+/* ---------- Temel ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-0.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spacer{flex:1}
+.hint{color:var(--muted);font-size:12px}
+.ico{width:16px;height:16px;flex:none}
+
+/* ---------- Butonlar ---------- */
+.btn{height:36px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--sep);background:var(--surface-2)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+.btn:disabled:hover{border-color:var(--line);background:var(--surface)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;padding:0 18px}
+.btn.primary:hover{background:var(--accent);filter:brightness(1.08)}
+.btn.accent{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+:root[data-theme="dark"] .btn.accent{color:#0A1019}
+.btn.accent:hover{background:var(--green);filter:brightness(1.08)}
+.btn.ghost{background:var(--surface)}
+.btn.small{height:30px;padding:0 10px;font-size:12.5px;gap:5px}
+.btn.small .ico{width:14px;height:14px}
+.btn.danger{color:var(--red)}
+.btn.danger:hover{border-color:var(--red);background:var(--red-soft)}
+.btn-icon{width:36px;padding:0;justify-content:center;color:var(--ink-2)}
+.btn-icon svg{width:18px;height:18px}
+.ico-sun{display:none}
+:root[data-theme="dark"] .ico-sun{display:inline-flex}
+:root[data-theme="dark"] .ico-moon{display:none}
+
+/* ---------- Üst çubuk ---------- */
+header.top{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:28px;height:28px;flex:none}
+.brand-name{display:block;font-size:17px;font-weight:650;letter-spacing:-0.01em}
+.shift-line{display:block;font-size:12.5px;color:var(--muted)}
+.status{flex:1 1 0;min-width:0;text-align:right;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status span:not(:empty)+span:not(:empty)::before{content:" · "}
+.header-actions{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ---------- Ana düzen ---------- */
+.layout{display:grid;grid-template-columns:minmax(310px,390px) 1fr;gap:14px;padding:14px 16px 40px;align-items:start}
+.side{position:sticky;top:var(--head-h,64px);max-height:calc(100vh - var(--head-h,64px) - 16px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;padding-left:12px;padding-right:12px}
+  .side{position:static;max-height:none;overflow:visible}
+  .status{display:none}
+}
+
+/* ---------- Ekleme alanı ---------- */
+.addzone{position:sticky;top:0;z-index:6;border:1.5px dashed var(--sep);border-radius:var(--radius);padding:14px 14px 12px;text-align:center;background:var(--surface);outline:none;cursor:default;box-shadow:0 6px 14px -10px rgba(15,27,45,.35);transition:border-color .15s,background .15s}
+@media (max-width:900px){.addzone{top:calc(var(--head-h,64px) - 16px)}}
+.addzone:hover,.addzone:focus{border-color:var(--accent)}
+.addzone:focus,.addzone.drag{border-color:var(--accent);background:var(--accent-soft)}
+.addzone > b{display:block;font-size:14px;font-weight:650;margin-bottom:3px}
+.addzone .sub{color:var(--muted);font-size:12.5px}
+.addzone .row{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.addzone.waiting{border-style:solid;border-color:var(--orange);background:var(--orange-soft)}
+.addzone.waiting > b{color:var(--orange)}
+.lockrow{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:13px;font-weight:600;flex-wrap:wrap;padding:6px 8px;border-radius:var(--radius-sm);background:var(--surface-2);border:1px solid var(--line)}
+.lockrow label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.lockrow input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+.lockrow.on{background:var(--orange-soft);border-color:var(--orange);color:var(--orange)}
+.lockrow.on input[type=checkbox]{accent-color:var(--orange)}
+.lockrow .hint{color:inherit}
+.lockwarn{display:block;margin-top:8px;padding:6px 10px;border-radius:var(--radius-sm);background:var(--red-soft);color:var(--red);font-size:12px;font-weight:600}
+
+/* ---------- Sayfa bilgisi ve öneriler ---------- */
+.sidehead{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;padding:10px 12px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.sidehead b{color:var(--ink);font-size:14px;font-weight:650}
+.sidehead input[type=date]{height:30px;background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);border-radius:var(--radius-sm);padding:0 8px;font-size:12.5px;color-scheme:var(--scheme)}
+.sugg{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12px;color:var(--muted);padding-top:6px;margin-top:2px;border-top:1px solid var(--line)}
+.sugg .sep{width:100%;height:0}
+.sugg-chip{font-size:12px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.sugg-chip:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.sugg-chip.done,.sugg-chip.used{background:var(--green-soft);color:var(--green);border-color:transparent}
+.sugg-chip.used{opacity:.75}
+.sugg-chip.used:hover{opacity:1}
+
+/* ---------- Saat grupları ve kartlar ---------- */
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp-head{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);padding:2px 2px 0;flex-wrap:wrap}
+.grp-head b{color:var(--accent);font-size:15px;font-weight:700}
+.grp-head .ico{color:var(--accent)}
+.grp-head label{display:inline-flex;align-items:center;gap:6px}
+.grp-body{display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--accent);padding-left:10px}
+.lockbtn.on{color:var(--orange);border-color:var(--orange);background:var(--orange-soft)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;gap:8px}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.card.pending{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-soft)}
+.card-top{display:flex;align-items:center;gap:6px}
+.card-top input.lbl{flex:1;min-width:0;height:32px;background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);border-radius:var(--radius-sm);padding:0 10px;font-size:13px;font-weight:600}
+.card-top input.lbl:focus,.t-in:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+.lblbtn{flex:1;min-width:0;height:32px;display:flex;align-items:center;gap:6px;text-align:left;background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);border-radius:var(--radius-sm);padding:0 10px;font-size:13px;font-weight:650}
+.lblbtn:hover{border-color:var(--sep)}
+.lblbtn.open{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.lblbtn .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fdot{width:10px;height:10px;border-radius:50%;flex:none}
+.famdots{display:inline-flex;gap:4px;align-items:center;padding:0 2px}
+.famdot{width:18px;height:18px;border-radius:50%;border:2px solid var(--surface);background:var(--c);box-shadow:0 0 0 1px var(--line);padding:0}
+.famdot.on{box-shadow:0 0 0 2px var(--ink)}
+.famdot:hover{transform:scale(1.12)}
+.lblbtn .t.empty{color:var(--muted);font-weight:500}
+.lblbtn .caret{color:var(--muted);font-size:11px}
+.penbtn,.mvbtn{height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);border-radius:var(--radius-sm);padding:0 8px;font-size:13px;font-weight:700}
+.penbtn:hover,.mvbtn:hover:not(:disabled){color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.mvbtn:disabled{opacity:.35;cursor:default}
+.iconx{height:32px;width:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:var(--radius-sm);font-size:13px}
+.iconx:hover{color:var(--red);background:var(--red-soft);border-color:var(--red-soft)}
+.thumbs{display:grid;grid-template-columns:1fr;gap:6px;align-items:center}
+.thumbs.pair{grid-template-columns:1fr 18px 1fr}
+.thumb{display:flex;flex-direction:column;gap:4px;min-width:0}
+.thumb .lbl2{font-size:12px;font-weight:650;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:4px}
+.thumb .img{height:78px;border-radius:var(--radius-sm);border:1px solid var(--line);overflow:hidden;position:relative;background:repeating-linear-gradient(45deg,var(--checker-a) 0 8px,var(--checker-b) 8px 16px)}
+.thumb .img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.thumb .img.wait{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:600;color:var(--orange);padding:6px;border:1.5px dashed var(--orange);background:var(--orange-soft)}
+.arrow-s{color:var(--accent);font-weight:700;text-align:center;font-size:16px}
+.t-in{height:28px;background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);border-radius:6px;padding:0 6px;font-size:12.5px;font-weight:600;color-scheme:var(--scheme)}
+.t-in:disabled{opacity:.5}
+.card-btns{display:flex;gap:6px;flex-wrap:wrap}
+.card textarea{width:100%;min-height:58px;resize:vertical;background:var(--note-bg);color:var(--note-ink);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:8px 10px;font-size:13px;outline:none}
+.card textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.side-empty{color:var(--muted);font-size:12.5px;text-align:center;padding:16px 10px;border:1.5px dashed var(--sep);border-radius:var(--radius);background:var(--surface-2)}
+
+/* ---------- Başlık seçici ---------- */
+.roundrow{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--muted);flex-wrap:nowrap}
+.roundrow .ico{flex:none}
+.roundrow .ico{color:var(--muted)}
+.roundrow > span{min-width:0;text-align:left}
+.roundrow.on > span{white-space:nowrap}
+.roundrow.on{color:var(--accent);font-weight:600;padding:5px 8px;border-radius:var(--radius-sm);background:var(--accent-soft);border:1px solid transparent}
+.roundrow.on .ico{color:var(--accent)}
+.roundrow.on b{font-weight:700}
+.roundrow .btn.small{height:26px;padding:0 9px;font-size:12px}
+.zchips{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);text-align:left}
+.zchips-h{font-size:12px;color:var(--muted);margin-bottom:5px}
+.zchips-h b{color:var(--ink)}
+.zchips-row{display:flex;flex-wrap:wrap;gap:4px}
+.zchips-row.done{margin-top:5px}
+.zchips .sugg-chip{font-size:11.5px;padding:2px 9px}
+.zchips-row.done .sugg-chip{font-size:11px;padding:1px 8px}
+.zchips-ok{font-size:12px;font-weight:600;color:var(--green)}
+.card.next-unnamed{outline:2px dashed var(--accent);outline-offset:2px}
+.card.next-unnamed .lblbtn .t.empty{color:var(--accent);font-weight:650}
+.xnext{position:absolute;pointer-events:none;outline:2px dashed #1F5BD8;outline-offset:1px}
+.notebar{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.notebar .hint{font-size:12px}
+.note-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;text-align:left}
+.note-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.note-chip.pinned{border-color:var(--sep)}
+.notepin{margin-left:auto}
+.notepin.on{color:var(--orange);border-color:var(--orange);background:var(--orange-soft)}
+.settabs{margin-bottom:14px;width:fit-content}
+.set-line{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.set-line select,.note-add select,.nset-row select{height:32px;border:1px solid var(--input-line);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--ink);font-size:12.5px;font-weight:600;padding:0 6px}
+.note-add{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:6px;margin-bottom:14px}
+.note-add input,.nset-row input{height:32px;min-width:0;background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);border-radius:var(--radius-sm);padding:0 10px;font-size:13px}
+.note-add input:focus,.nset-row input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+.nset-group{margin-bottom:12px}
+.nset-h{font-size:11px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.nset-row{display:grid;grid-template-columns:minmax(0,1fr) 104px 32px;gap:6px;align-items:center;margin-bottom:6px}
+.nset-row.map{grid-template-columns:minmax(0,1fr) 150px}
+.nset-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lblpop{position:fixed;z-index:90;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-pop);max-height:320px;overflow-y:auto;padding:4px;min-width:240px}
+.lblpop .sec{font-size:11px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 8px 3px}
+.lblpop .opt{display:block;width:100%;text-align:left;font-size:13px;background:transparent;color:var(--ink);border:none;border-radius:6px;padding:6px 8px}
+.lblpop .opt:hover,.lblpop .opt.hl{background:var(--accent-soft);color:var(--accent)}
+.lblpop .opt.rel{color:var(--accent);font-weight:650}
+.lblpop .opt.used{color:var(--muted)}
+.lblpop .opt.used::after{content:' ✓';color:var(--green)}
+.lblpop .opt.cur{font-weight:700}
+.lblpop .opt.cur::before{content:'● ';font-size:11px;vertical-align:middle;color:var(--accent)}
+.lblpop .act{display:block;width:100%;text-align:left;font-size:12.5px;font-weight:600;background:transparent;color:var(--ink-2);border:none;border-top:1px solid var(--line);padding:8px}
+.lblpop .act:hover{color:var(--accent)}
+.lblpop .none{font-size:12.5px;color:var(--muted);padding:6px 8px}
+
+/* ---------- Excel görünümü ---------- */
+.pv-bar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.pv-bar label{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.sheettab{border:0;border-radius:8px;padding:5px 12px;font-size:13px;font-weight:650;background:transparent;color:var(--muted)}
+.sheettab:hover{color:var(--ink)}
+.sheettab.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(15,27,45,.14)}
+.sheettab .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:999px;background:var(--line);color:var(--ink-2);font-size:11px;font-weight:700;text-align:center}
+.sheettab.on .n{background:var(--accent-soft);color:var(--accent)}
+.sheettab .tabdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--orange);margin-left:5px;vertical-align:2px}
+.hourband{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding-top:8px;border-top:1px solid var(--line)}
+.hb-h{font-size:12px;color:var(--muted);margin-right:4px}
+.hb-h b{color:var(--ink);font-weight:700}
+.hb-chip{position:relative;font-size:12px;font-weight:600;cursor:pointer;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.hb-chip:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.hb-chip.done{background:var(--green-soft);color:var(--green);border-color:transparent}
+.hb-chip.off:not(.done){background:transparent;color:var(--muted);text-decoration:line-through;border-style:dashed;border-color:var(--sep)}
+.hb-chip.done.off{opacity:.6}
+.hb-chip.chg::after{content:'';position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px var(--surface)}
+.hb-reset{margin-left:auto;font-size:12px;font-weight:600;background:transparent;border:0;color:var(--accent);padding:2px 4px;cursor:pointer}
+.hb-reset:hover{text-decoration:underline}
+.pv-bar select{height:32px;border:1px solid var(--input-line);border-radius:var(--radius-sm);background:var(--input-bg);padding:0 8px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.sheetwrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:auto;padding:10px}
+.xl{position:relative;padding:18px 0 0 32px;background:#F3F3F3;min-width:100%;border-radius:6px}
+.xl-grid{position:relative;background-color:#fff;container-type:inline-size;box-shadow:0 0 0 1px #d0d0d0}
+.xl-colhead{position:absolute;top:-18px;left:0;right:0;height:18px;display:grid;grid-template-columns:repeat(var(--cols),1fr)}
+.xl-colhead span,.xl-rownum span{display:flex;align-items:center;justify-content:center;color:#666;font-size:11px;font-family:Calibri,Arial,sans-serif;background:#f3f3f3;border-right:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;overflow:hidden;white-space:nowrap}
+.xl-rownum{position:absolute;top:0;bottom:0;left:-32px;width:32px;display:grid;grid-template-rows:repeat(var(--rows),1fr)}
+.xl-rownum span{font-size:max(6px,min(10px,0.42cqw))}
+.xl-corner{position:absolute;top:0;left:0;width:32px;height:18px;background:#e9e9e9;border-right:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;border-top-left-radius:6px}
+.xc{position:absolute;overflow:hidden;display:flex;align-items:center;font-family:Calibri,'Segoe UI',Arial,sans-serif;white-space:nowrap;text-overflow:ellipsis;line-height:1.05;cursor:pointer}
+.xc.title{background:#1E2430;color:#E7EBF3;justify-content:center;font-weight:700;font-size:max(8px,0.8cqw)}
+.xc.etitle{background:#232A37;color:#E7EBF3;font-weight:700;font-size:max(7px,0.68cqw);padding-left:0.5cqw}
+.xc.plabel{background:#E3E6EC;color:#1A1F29;font-weight:700;justify-content:center;font-size:max(7px,0.62cqw)}
+.xc.ibox{background:#fff;border:1px solid #3A4150}
+.xc.ibox.wait{justify-content:center;color:#999;font-style:italic;font-size:max(7px,0.55cqw)}
+.xc.arrow{justify-content:center;color:#E8A33D;font-weight:700;font-size:max(14px,1.7cqw);background:#fff;cursor:default}
+.xc.note{align-items:flex-start;white-space:pre-wrap;line-height:1.3}
+.xc.note span{display:block}
+.xc.legend{white-space:nowrap}
+.xc.timecol{background:#232A37;color:#E7EBF3;justify-content:center;font-weight:700;font-size:max(9px,1cqw);white-space:nowrap}
+.xc.timecol span{writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.06em}
+.xc.ghost{border:1.5px dashed #B7C3D4;background:#F5F7FA;color:#8A97AA;justify-content:center;font-size:max(8px,0.75cqw);cursor:default}
+.xc.ghost.next{border:2px dashed #1F5BD8;background:#E7EEFD;color:#1F5BD8;font-weight:700}
+.xc.ghost.gstrip{justify-content:flex-start;padding-left:0.4cqw;background:#E9EDF2;color:#6B7684;font-weight:700}
+.xc.ghost.gtime{background:#EEF2F6;color:#8A97AA;font-weight:700}
+.xc.ghost.gtime span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.xi{position:absolute;object-fit:fill;pointer-events:none}
+.xsel{position:absolute;pointer-events:none;outline:3px solid #1F5BD8;outline-offset:2px;border-radius:2px}
+.pv-empty{background:var(--surface);border:1.5px dashed var(--sep);border-radius:var(--radius);padding:60px 20px;text-align:center;color:var(--muted)}
+.pv-empty b{display:block;color:var(--ink);font-size:16px;font-weight:650;margin-bottom:6px}
+.pv-foot{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
+
+/* ---------- Çekmeceler (Kayıtlar, Başlıklar) ---------- */
+.sidebar-overlay{position:fixed;inset:0;background:rgba(10,16,25,.38);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
+.sidebar-overlay.open{opacity:1;pointer-events:auto}
+.sidebar{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);z-index:80;background:var(--surface);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(10,16,25,.16);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column}
+.sidebar.open{transform:translateX(0)}
+.sidebar-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+.sidebar-head h2{font-size:17px;display:flex;align-items:center;gap:8px}
+.sidebar-head h2 .ico{width:18px;height:18px;color:var(--accent)}
+.sidebar-head button{width:34px;height:34px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;line-height:1}
+.sidebar-head button:hover{background:var(--surface-2)}
+.sidebar-body{overflow-y:auto;flex:1;padding:16px 20px 40px}
+.rec-info{font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 12px}
+.recitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
+.recitem:hover{border-color:var(--sep)}
+.recitem-top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.recitem-date{font-weight:650;font-size:13px;flex:1}
+.rec-badge{font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px}
+.rec-badge.auto{background:var(--accent-soft);color:var(--accent)}
+.rec-badge.final{background:var(--green-soft);color:var(--green)}
+.recitem.final{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+.rec-badge.manual{background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line)}
+.recitem-sum{color:var(--muted);font-size:12px;line-height:1.5}
+.recitem-label{font-size:12.5px;font-weight:600;margin-bottom:2px}
+.recitem-btns{display:flex;gap:6px;margin-top:8px}
+.lset-head,.lset-row{display:grid;grid-template-columns:auto minmax(0,1fr) 112px 26px 34px 32px;gap:6px;align-items:center}
+.lset-row select{height:32px;min-width:0;border:1px solid var(--input-line);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--ink);font-size:12px;font-weight:600;padding:0 4px}
+.lset-row label{justify-content:center}
+.lset-head{font-size:11px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.lset-row{margin-bottom:6px}
+.lset-ord{display:inline-flex;align-items:center;gap:3px}
+.lset-ord .mvbtn{height:28px;min-width:28px;padding:0 6px}
+.lset-ord b{width:20px;text-align:center;font-size:12px;color:var(--muted)}
+.lset-row input[type=text]{height:32px;background:var(--input-bg);border:1px solid var(--input-line);color:var(--ink);border-radius:var(--radius-sm);padding:0 10px;font-size:13px;min-width:0}
+.lset-row input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+.lset-row label{font-size:12px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.lset-row input[type=checkbox]{accent-color:var(--accent)}
+
+/* ---------- Onay penceresi ve bildirim ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(10,16,25,.45);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;max-width:460px;width:100%;padding:20px;box-shadow:0 20px 48px rgba(10,16,25,.28)}
+.modal h3{margin:0 0 10px;font-size:16px}
+.modal .body{font-size:14px;line-height:1.55;white-space:pre-line;color:var(--ink);max-height:50vh;overflow:auto}
+.modal .body .warn{color:var(--orange);font-weight:600}
+.modal .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.sidehead:empty{display:none}
+.pv-bar .tabs:empty{display:none}
+.tablock{position:fixed;inset:0;z-index:130;background:rgba(10,16,25,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.tablock .modal{max-width:440px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);color:var(--ink);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:100;box-shadow:0 6px 18px rgba(15,27,45,.16);max-width:min(560px,92vw)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media print{header.top,.side,.pv-bar,.pv-foot{display:none!important}.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top" id="topHeader">
+  <div class="brand">
+    <svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" stroke="var(--accent)" stroke-width="2"/><path d="M7 19l4.5-5.5 3.5 3.5 2.5-2.5L21 19" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.5" cy="9.5" r="1.8" fill="var(--accent)"/></svg>
+    <div><h1 class="brand-name">TRB Follow Up<span data-xsa9="ver" title="TRB Follow Up Rapor Aracı · sürüm 1.3.0" style="margin-left:4px;font-size:10.5px;font-weight:500;letter-spacing:.02em;opacity:.45;white-space:nowrap">v1.3.0</span></h1><span class="shift-line" id="headLine">Henüz görüntü yok</span></div>
+  </div>
+  <span class="status" role="status"><span id="autoSaveInfo"></span><span id="storageInfo"></span></span>
+  <div class="header-actions">
+    <button class="btn" id="undoBtn" type="button" disabled title="Son silme / eşleştirme / dizme işlemini geri al"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Geri Al</button>
+    <button class="btn" id="labelsBtn" type="button" title="Başlıklar, hazır notlar ve otomatik tur ayarları"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Ayarlar</button>
+    <button class="btn" id="recordsBtn" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8"/></svg>Kayıtlar</button>
+    <button class="btn" id="saveNowBtn" type="button" title="Tarayıcıya kaydet (otomatik kayda ek güvence)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg>Kaydet</button>
+    <button class="btn danger" id="resetAllBtn" type="button" title="Tüm görüntüleri ve notları sil (kayıt geçmişi korunur)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>Sıfırla</button>
+    <button class="btn btn-icon" id="themeToggleBtn" type="button" aria-label="Koyu temaya geç" title="Koyu / açık tema">
+      <span class="ico-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span>
+      <span class="ico-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></span>
+    </button>
+    <button class="btn accent" id="finishBtn" type="button" title="Excel'i kaydeder (yer sorar), kayıt geçmişine yedek alır ve ekranı yeni vardiyaya hazırlar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>Vardiyayı Bitir</button>
+    <button class="btn primary" id="exportBtn" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>Excel Olarak Kaydet</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="side">
+    <div class="addzone" id="addZone" tabindex="0"></div>
+    <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <div class="sidehead" id="sideHead"></div>
+    <div id="entryList" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </section>
+  <section>
+    <div class="pv-bar" id="pvBar"></div>
+    <div id="preview"></div>
+    <p class="hint pv-foot">Görüntüler oranı bozulmadan seçili görüntü genişliğine oturtulur (öncesi/sonrası yan yana iki görüntü genişliği kaplar). Dar ya da kareye yakın bir görüntü, diğer ekran görüntülerinin büyütme oranını geçmeyecek şekilde boyutlanır; böylece yazılar diğerleriyle aynı boyda kalır ve görüntü devasa olmaz.</p>
+  </section>
+</main>
+
+<datalist id="labelList">
+  <option value="Cora EXSD"><option value="Rodeo"><option value="Cora PPF"><option value="Rodeo Single">
+  <option value="Collate"><option value="Ledger"><option value="Picker Activity"><option value="Single TUR">
+  <option value="Multis TUR"><option value="Lagrange">
+</datalist>
+
+<div class="sidebar-overlay" id="recOverlay"></div>
+<aside class="sidebar" id="recSidebar">
+  <div class="sidebar-head"><h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8"/></svg>Kayıt Geçmişi</h2><button id="recClose" type="button" aria-label="Kapat">×</button></div>
+  <div class="sidebar-body">
+    <p class="rec-info">Çalışırken değişiklikler birkaç saniye sonra <b>otomatik</b> kaydedilir (son 10 otomatik kayıt tutulur; 30 dakika içindeki değişiklikler aynı kaydı günceller). <b>Kaydet</b> ile aldığın manuel kayıtlardan son 30 tanesi saklanır. <b>Vardiyayı Bitir</b> dediğinde o vardiyanın ara kayıtları silinir ve yerine tek bir <b>✓ Tamamlandı</b> kaydı kalır (son 30 vardiya saklanır).</p>
+    <div style="display:flex;margin-bottom:14px;"><button class="btn primary" id="recManualBtn" type="button" style="flex:1;justify-content:center;"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Şimdi manuel kayıt al</button></div>
+    <div id="recList"></div>
+  </div>
+</aside>
+<div class="sidebar-overlay" id="lsetOverlay"></div>
+<aside class="sidebar" id="lsetSidebar">
+  <div class="sidebar-head"><h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Ayarlar</h2><button id="lsetClose" type="button" aria-label="Kapat">×</button></div>
+  <div class="sidebar-body">
+    <div class="tabs settabs" role="tablist">
+      <button type="button" class="sheettab on" data-settab="labels">Başlıklar</button>
+      <button type="button" class="sheettab" data-settab="notes">Hazır notlar</button>
+      <button type="button" class="sheettab" data-settab="round">Otomatik tur</button>
+    </div>
+    <div class="settab" data-tab="labels">
+    <p class="rec-info">Liste <b>rapor sırasıyla</b> dizili: bir görüntüye başlık seçtiğinde görüntü kendi saat bloğunda bu sıradaki yerine geçer (sonra kartlardaki ↑ ↓ ile elle değiştirebilirsin). Sırayı buradaki ↑ ↓ ile değiştir; “–” olanlar elle yazılmış, sıralamaya girmez. Başlık seçici de bu sırayı kullanır.</p>
+    <p class="rec-info"><b>Renk</b>: başlığın Excel'deki renk ailesi. Aynı ailedeki başlıklar ailenin tonlarını sırayla alır; elle yazılanlar Diğer (gri) başlar.</p>
+    <p class="rec-info">Adı değiştirirsen o adı taşıyan görüntüler de güncellenir. <b>İlk saat</b> / <b>Diğer</b> işaretliyse o başlık, o saatlerde "kalan" ve "Eksik" hatırlatmalarında çıkar. Elle yazdığın yeni başlıklar buraya kendiliğinden eklenir.</p>
+    <div class="lset-head"><span>Sıra</span><span>Ad</span><span>Renk</span><span>İlk</span><span>Diğer</span><span></span></div>
+    <div id="lsetList"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <button class="btn small" id="lsetAdd" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Başlık ekle</button>
+      <button class="btn small" id="lsetSortSheet" type="button" title="Açık olan saatin görüntülerini bu sıraya göre diz"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg>Bu saati sıraya göre diz</button>
+      <button class="btn small" id="lsetReset" type="button">Varsayılanlara dön</button>
+    </div>
+    </div>
+    <div class="settab" data-tab="notes" hidden>
+      <p class="rec-info">Not açtığında, sadece o görüntünün kısmına ait notlar önerilir: <b>Cora</b> (EXSD + PPF), <b>Rodeo</b> (Rodeo + Rodeo Single), <b>TUR</b> (Single + Multis) ve diğer her başlık kendi kısmı. Yazdığın notlar kendiliğinden hatırlanır; kalıcı olanları burada yönet ya da kartta <b>☆ Hazır not</b> ile ekle.</p>
+      <div class="note-add">
+        <select id="noteNewGroup" aria-label="Kısım"></select>
+        <input type="text" id="noteNewText" placeholder="Yeni hazır not" maxlength="400">
+        <button class="btn small" id="noteAddBtn" type="button">Ekle</button>
+      </div>
+      <div id="notesSet"></div>
+      <div id="noteGroupMap"></div>
+    </div>
+    <div class="settab" data-tab="round" hidden>
+      <p class="rec-info">Bir görüntü yapıştırdığında tur başlar. Son görüntüden sonraki süre içinde yapıştırdığın her görüntü, turun ilk görüntüsünün saatiyle aynı bloğa yazılır. Süre dolunca sıradaki görüntü yeni bir tur başlatır. "Aynı saat" kilidi açıksa kilit geçerlidir.</p>
+      <label class="set-line">Süre
+        <select id="roundMinSel"><option value="0">Kapalı</option><option value="1">1 dakika</option><option value="2">2 dakika</option><option value="3">3 dakika</option><option value="5">5 dakika</option></select>
+      </label>
+    </div>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+/* TRB Follow Up Rapor Aracı · V1.3.0
+   1.3.0 — Saat sekmelerinin altında "beklenenler" bandı: bir başlık yalnızca o saat için aktif / pasif yapılır (önceki ve
+           sonraki saatler varsayılan listeyle kalır). Kalan listesi, Excel önizlemesindeki "eksik" satırı ve vardiya sonu
+           uyarısı bu ayara göre. Eksiği olan saatin sekmesinde nokta. Ayar vardiyanın kaydıyla saklanır.
+   1.2.1 — Tutarlılık: ekrandaki en küçük yazı 11 px (sürüm etiketi hariç).
+   1.2.0 — Sürüm numarası başlığın yanında (soluk, küçük).
+   1.1.0 — Araç iki sekmede açıksa uyarır; yalnızca bir sekme kaydeder (öbürü "Burada devam et" diyene kadar bekler), böylece
+           iki sekme birbirinin çalışmasını silmez. Son görüntünün üstünden 8 saatten fazla geçtiyse yapıştırırken "Önceki vardiyayı
+           bitir / Bu vardiyaya ekle" diye sorar. "Öncesi/sonrası yap": arkadaki görüntünün başlığı farklıysa onu yutmaz, "sonrası
+           bekleniyor"a geçer. Dosya Excel'de açıkken kaydetme ve Excel kütüphanesi yüklenemediğinde anlaşılır uyarı. Excel Olarak
+           Kaydet düğmesinin ikonu kaybolmuyor. Vardiyayı Bitir / Sıfırla kaydetme klasörünü unutmuyor. Bekleyen "sonrası" sayfa
+           yenilenince hatırlanıyor; son değişiklik sekme kapanırken de kaydediliyor. Sıfırla "Aynı saat" kilidini kapatıyor.
+           "Bu saate ekle" o bloğun tarihini kullanıyor. Tarayıcıdan kalıcı depolama isteniyor. Küçük görünüm düzeltmeleri.
+   1.0.0 — XSA9 paketine eklendi. "Excel Olarak Kaydet"te önce "sonrası eksik" uyarısı, sonra kaydetme yeri sorulur
+           (uyarıda vazgeçilince seçilen yerde boş dosya kalmaz). Öncesi/sonrası "Yer değiştir" Geri Al ile geri alınır.
+           "Aynı saat" kilidi gece yarısını geçince kilitli saatin günü kullanılır (23:50'ye kilitliyken 00:10'da dünün tarihi). */
+/* =====================================================================
+   TRB Follow Up — Rapor Aracı (ekleme ekranı + anlık Excel görünümü)
+   - Görüntü yapıştır/bırak/seç → saatine göre o saatin sayfasının sonuna eklenir.
+   - Sayfalar (Excel sekmeleri) eklerin saatinden otomatik oluşur: 10:42 → "10-11".
+   - Öncesi/sonrası: iki görüntü yan yana, üstlerinde etiket, arada ok.
+   - Her görüntünün altına not eklenebilir.
+   - Sağdaki görünüm, Excel'e yazılan yerleşimin aynısıdır (aynı hesap kullanılır).
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const ICON_PATHS = {"undo": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5\"/>", "sliders": "<path d=\"M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1\"/><circle cx=\"15\" cy=\"6\" r=\"2\"/><circle cx=\"9\" cy=\"12\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/>", "folder": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><path d=\"M8 13h8\"/>", "save": "<path d=\"M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M7 3v5h8V3M7 21v-7h10v7\"/>", "trash": "<path d=\"M4 7h16M9 7V4h6v3\"/><path d=\"M6 7l1 13h10l1-13\"/>", "flag": "<path d=\"M5 21V4\"/><path d=\"M5 4h12l-2.5 4L17 12H5\"/>", "grid": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M3 15h18M9 4v16\"/>", "upload": "<path d=\"M12 15V4M7 9l5-5 5 5\"/><path d=\"M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>", "unlock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 7.6-1.7\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "pen": "<path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"M13.5 6.5l4 4\"/>", "columns": "<rect x=\"3\" y=\"5\" width=\"7\" height=\"14\" rx=\"1.5\"/><rect x=\"14\" y=\"5\" width=\"7\" height=\"14\" rx=\"1.5\"/>", "swap": "<path d=\"M4 8h14l-3-3M20 16H6l3 3\"/>", "split": "<path d=\"M8 4v16M16 4v16\"/>", "x": "<path d=\"M6 6l12 12M18 6L6 18\"/>", "sort": "<path d=\"M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "load": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5\"/>"};
+const ic = n=> `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[n]||''}</svg>`;
+
+const normLbl = l=> String(l||'').trim().toLocaleLowerCase('tr');
+function pad2(n){ return String(n).padStart(2,'0'); }
+function toISO(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function todayISO(){ return toISO(new Date()); }
+function nowHHMM(){ const d = new Date(); return pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function fmtTR(iso){ if(!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}`; }
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const escapeAttr = escapeHtml;
+function newId(p){ return (p||'') + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+let toastTimer;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=> t.classList.remove('show'), 2800); }
+
+/* ---------------- Tema ---------------- */
+const THEME_KEY = 'trb_rapor_araci_theme';
+function applyTheme(theme){
+  theme = theme==='dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  $('#themeToggleBtn').setAttribute('aria-label', theme==='dark' ? 'Açık temaya geç' : 'Koyu temaya geç');
+}
+(function(){ let t='light'; try{ t = localStorage.getItem(THEME_KEY) || 'light'; }catch(e){} applyTheme(t); })();
+$('#themeToggleBtn').addEventListener('click', ()=>{
+  const next = document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+  applyTheme(next); try{ localStorage.setItem(THEME_KEY, next); }catch(e){}
+});
+function syncHeaderHeight(){ document.documentElement.style.setProperty('--head-h', ($('#topHeader').offsetHeight + 16) + 'px'); }
+window.addEventListener('resize', syncHeaderHeight);
+
+/* ---------------- Durum ----------------
+   entry = { id, seq, date:'YYYY-MM-DD', label, note, noteOpen, items:[ {id, w, h, time:'HH:MM'} ] }
+   items[0] = tek görüntü ya da "öncesi", items[1] = "sonrası". Görüntü verisi imgUrls'te durur. */
+const TAB_KEY = 'trb_rapor_araci_tab', TAB_ID = newId('t'), TAB_ALIVE_MS = 6000;
+let tabOwner = true, tabBeatTimer = null;   // tek sekme: yalnızca sahip sekme kaydeder (aşağıda "Tek sekme")
+let state = { entries: [], activeKey: null, seq: 1, imgCols: 18, lock: { on:false, time:'' }, labels: null, shiftId: null, roundMin: 1, round: null, notes: [], hourChk: {} };
+const imgUrls = new Map();
+let pendingAfter = null;   // "sonrası" bekleyen entry id
+let selectedId = null;
+let zoom = 'fit';
+
+/* ---------------- Excel ölçüleri ---------------- */
+const COL_PX = 64, ROW_PX = 20;   // sütun 8.43 genişlik (~64px), satır 15pt (~20px)
+const ARROW_COLS = 2, PAD = 6, TIME_COLS = 1;   // solda dikey saat sütunu (1 sütun)
+const MAX_ROWS = 45, MIN_IMG_ROWS = 3;
+const IMG_COL_OPTIONS = [14, 16, 18, 20, 24], IMG_COLS_DEFAULT = 18;
+// Tek görüntü IMG_COLS sütun genişliğinde; öncesi/sonrası'nda her biri yine IMG_COLS, arada 2 sütun ok.
+function IMG_COLS(){ return IMG_COL_OPTIONS.includes(state.imgCols) ? state.imgCols : IMG_COLS_DEFAULT; }
+function TOTAL_COLS(){ return TIME_COLS + IMG_COLS()*2 + ARROW_COLS; }
+const REF_DEFAULT = 1.3, REF_TOL = 1.12;
+
+function hourOf(t){ const h = parseInt(String(t||'').split(':')[0], 10); return isNaN(h) ? 0 : h; }
+function keyOf(en){ return en.date + '|' + pad2(hourOf(en.items[0].time)); }
+const ordOf = en=> (typeof en.pos==='number' ? en.pos : en.seq);
+function sortEntries(list){
+  return list.slice().sort((a,b)=> (a.date+(a.items[0].time||'')).localeCompare(b.date+(b.items[0].time||'')) || ordOf(a) - ordOf(b) || a.seq - b.seq);
+}
+// Aynı tarih ve saatteki (aynı dikey saat bloğundaki) girdiler, mevcut sırayla.
+function groupOf(en){
+  const t = en.items[0].time || '';
+  return sortEntries(state.entries.filter(x=> x.date===en.date && (x.items[0].time||'')===t));
+}
+function renumber(list){ list.forEach((x,i)=> x.pos = i + 1); }
+function sheetsList(){
+  const map = new Map();
+  sortEntries(state.entries).forEach(en=>{
+    const k = keyOf(en);
+    if(!map.has(k)) map.set(k, { key:k, date:en.date, hour:hourOf(en.items[0].time), entries:[] });
+    map.get(k).entries.push(en);
+  });
+  const sheets = Array.from(map.values()).sort((a,b)=> a.key.localeCompare(b.key));
+  const baseCount = {};
+  sheets.forEach(s=>{ s.base = pad2(s.hour)+'-'+pad2((s.hour+1)%24); baseCount[s.base] = (baseCount[s.base]||0)+1; });
+  sheets.forEach(s=>{ s.name = baseCount[s.base] > 1 ? `${s.base} (${fmtTR(s.date).slice(0,5)})` : s.base; });
+  return sheets;
+}
+function activeSheet(sheets){
+  sheets = sheets || sheetsList();
+  if(!sheets.length) return null;
+  return sheets.find(s=> s.key===state.activeKey) || sheets[sheets.length-1];
+}
+
+// Dosya genelindeki "normal" büyütme oranı: görüntülerin sayfa genişliğine oturma oranlarının
+// ortancası. Dar/kareye yakın görüntüler bu oranı geçemez → devasa olmaz, yazı boyu diğerleriyle aynı kalır.
+function refScale(){
+  const arr = [];
+  state.entries.forEach(en=> en.items.forEach(im=>{ if(im.w) arr.push((IMG_COLS()*COL_PX - 2*PAD) / im.w); }));
+  if(!arr.length) return REF_DEFAULT;
+  arr.sort((a,b)=> a-b);
+  const med = arr[Math.floor(arr.length/2)];
+  return Math.min(2, Math.max(0.4, med)) * REF_TOL;
+}
+function fitImg(im, cols, maxRows, ref){
+  const bw = cols*COL_PX - 2*PAD, bh = maxRows*ROW_PX - 2*PAD;
+  let s = Math.min(bw / im.w, ref);
+  if(im.h * s > bh) s = bh / im.h;
+  return { w: im.w * s, h: im.h * s };
+}
+function rowsFor(fit){ return Math.max(MIN_IMG_ROWS, Math.ceil((fit.h + 2*PAD) / ROW_PX)); }
+function noteRows(text, cols){
+  const perLine = Math.max(20, Math.floor((cols||IMG_COLS()) * 4.5)); // 11pt yazıda sütun başına ~4.5 harf (pay bırakılarak)
+  const lines = String(text).split('\n').reduce((s,l)=> s + Math.max(1, Math.ceil(l.length/perLine)), 0);
+  return Math.max(2, lines + 1);
+}
+function isPairView(en){ return en.items.length===2 || pendingAfter===en.id; }
+// Saat soldaki dikey sütunda yazdığı için başlık çubuğu yalnızca başlık girilmişse çıkar.
+function entryTitle(en){
+  const lbl = (en.label||'').trim();
+  if(!lbl) return '';
+  return isPairView(en) ? lbl + ' · Öncesi / Sonrası' : lbl;
+}
+// Sayfadaki girdileri ilk görüntü saatine göre ardışık gruplara ayırır (aynı saat → tek grup).
+function timeGroups(entries){
+  const out = [];
+  entries.forEach(en=>{
+    const t = en.items[0].time || '';
+    const last = out[out.length-1];
+    if(last && last.time===t) last.entries.push(en); else out.push({ time:t, entries:[en] });
+  });
+  return out;
+}
+// Tek bir sayfanın Excel yerleşimi — hem ekrandaki görünüm hem Excel çıktısı bunu kullanır.
+// Tek bir sayfanın Excel yerleşimi — hem ekrandaki görünüm hem Excel çıktısı bunu kullanır.
+// Her parça (rect) kendi stilini (st) taşır: dolgu, yazı rengi, kenarlık… Excel ve önizleme aynı stili uygular.
+function computeSheetLayout(sheet, ref){
+  const IC = IMG_COLS(), TC = TOTAL_COLS(), X0 = TIME_COLS;
+  const R = []; let r = 0;
+  // Üst çubuk: tarih · saat (çerçevenin üst kolu) + sağda bu sayfadaki renklerin anahtarı. Altında boşluk yok.
+  const fams = FAM_ORDER.filter(f=> sheet.entries.some(en=> entryColors(en).fam===f));
+  const LW = 4, legendCols = Math.min(fams.length * LW, Math.max(0, TC - 12));
+  const lw = fams.length ? Math.floor(legendCols / fams.length) : 0;
+  R.push({kind:'title', r:0, rs:2, c:0, cs:TC - lw*fams.length, text:`${fmtTR(sheet.date)}   ·   ${sheet.name}`,
+    st:{fill:FRAME, ink:'#FFFFFF', bold:true, size:14, align:'left', indent:1}});
+  fams.forEach((f, k)=> R.push({kind:'legend', r:0, rs:2, c: TC - lw*fams.length + k*lw, cs:lw, text: FAMILIES[f].name,
+    st:{fill: FAMILIES[f].tones[0], ink:'#FFFFFF', bold:true, size:9, align:'center', border:FRAME, bw:'medium'}}));
+  r = 2;
+  const groups = timeGroups(sheet.entries);
+  groups.forEach((g, gi)=>{
+    // Saat şeridi: her bloğun başında, sayfa boyunca; soldaki saat sütununa bağlanır (⊏). Bloklar arası boş satır yok.
+    R.push({kind:'gstrip', r, rs:1, c:0, cs:TC, text:`${g.time || '—'}   ·   ${g.entries.length} görüntü`,
+      st:{fill:FRAME, ink:'#FFFFFF', bold:true, size:11, align:'left', indent:1, bt:'#8C95A3'}});
+    r += 1;
+    const gStart = r;
+    g.entries.forEach(en=>{
+      const C = entryColors(en);
+      const pair = isPairView(en);
+      const wCols = pair ? IC*2 + ARROW_COLS : IC;
+      const entryStart = r;
+      const title = entryTitle(en);
+      if(title){ R.push({kind:'etitle', r, rs:1, c:X0, cs:wCols, text: title, id: en.id,
+        st:{fill:C.bar, ink:'#FFFFFF', bold:true, size:11, align:'left', indent:1}}); r += 1; }
+      const noteText = en.note && en.note.trim() ? en.note.trim() : '';
+      const noteSt = {fill:C.tint, ink:C.ink, size:11, align:'left', valign:'top', wrap:true, border:C.bar, bl:C.bar};
+      if(pair){
+        const t0 = en.items[0].time, t1 = en.items[1] ? en.items[1].time : '';
+        R.push({kind:'plabel', r, rs:1, c:X0, cs:IC, text:'Öncesi' + (t0 ? '  ·  '+t0 : ''), id: en.id,
+          st:{fill:'#E6E9F0', ink:'#3A414B', bold:true, size:10, align:'center'}});
+        R.push({kind:'plabel', r, rs:1, c:X0+IC+ARROW_COLS, cs:IC, text:'Sonrası' + (t1 ? '  ·  '+t1 : ''), id: en.id,
+          st:{fill:'#DCF0E4', ink:'#12603F', bold:true, size:10, align:'center'}});
+        r += 1;
+        const fits = [0,1].map(i=> en.items[i] ? fitImg(en.items[i], IC, MAX_ROWS, ref) : null);
+        const rows = Math.max(MIN_IMG_ROWS, ...fits.filter(Boolean).map(rowsFor), en.items[1] ? 0 : 10);
+        [0,1].forEach(i=> R.push({kind:'ibox', r, rs:rows, c: X0 + (i ? IC+ARROW_COLS : 0), cs:IC, im: en.items[i] || null, fit: fits[i], id: en.id,
+          st:{border:C.bar}}));
+        R.push({kind:'arrow', r, rs:rows, c:X0+IC, cs:ARROW_COLS, text:'→', id: en.id, st:{ink:C.bar, bold:true, size:26, align:'center'}});
+        r += rows;
+        if(noteText){
+          const nr = noteRows(noteText, wCols);
+          R.push({kind:'note', r, rs:nr, c:X0, cs:wCols, text: noteText, id: en.id, st: noteSt});
+          r += nr;
+        }
+      } else {
+        const fit = fitImg(en.items[0], IC, MAX_ROWS, ref);
+        const rows = rowsFor(fit);
+        R.push({kind:'ibox', r, rs:rows, c:X0, cs:IC, im: en.items[0], fit, id: en.id, st:{border:C.bar}});
+        r += rows;
+        // Tek görüntüde not, görüntünün sağındaki boş alana yazılır (aşağı doğru uzamasın diye).
+        if(noteText){
+          const nc = X0 + IC + 1, ncs = TC - nc;
+          const nr = noteRows(noteText, ncs);
+          R.push({kind:'note', r: entryStart, rs: nr, c: nc, cs: ncs, text: noteText, id: en.id, st: noteSt});
+          r = entryStart + Math.max(r - entryStart, nr);
+        }
+      }
+    });
+    r = Math.max(r, gStart + 2);
+    // Dikey saat: çerçevenin sol kolu (şeridin altından bloğun sonuna kadar).
+    R.push({kind:'timecol', r:gStart, rs:r - gStart, c:0, cs:TIME_COLS, text: g.time || '—',
+      st:{fill:FRAME, ink:'#FFFFFF', bold:true, size:16, rot:90, align:'center'}});
+  });
+  return { rects: R, totalRows: Math.max(r, 3) };
+}
+
+/* ---------------- Görüntü okuma ---------------- */
+const MAX_IMG_DIM = 2200;
+function readImageFile(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onerror = ()=> reject(new Error('Dosya okunamadı'));
+    reader.onload = ev=>{
+      const img = new Image();
+      img.onerror = ()=> reject(new Error('Bu dosya görüntü olarak açılamadı'));
+      img.onload = ()=>{
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const longest = Math.max(w,h);
+        if(longest > MAX_IMG_DIM){ const s = MAX_IMG_DIM/longest; w = Math.round(w*s); h = Math.round(h*s); }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve({ url: canvas.toDataURL('image/png'), w, h });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------------- Ekleme ---------------- */
+let addQueue = Promise.resolve(), shiftAsk = null;
+const STALE_MS = 8 * 3600000;
+// En son görüntünün (tarih + saat) zamanı
+function lastImageMs(){
+  let best = 0;
+  state.entries.forEach(en=> en.items.forEach(im=>{ const t = new Date(en.date + 'T' + (im.time || '00:00')).getTime(); if(t > best) best = t; }));
+  return best;
+}
+// Son görüntünün üstünden uzun süre geçtiyse: önceki vardiya bitirilmemiş olabilir → sor
+async function checkStaleShift(){
+  if(!state.entries.length || pendingAfter) return 'add';
+  const last = lastImageMs();
+  if(!last || Date.now() - last < STALE_MS) return 'add';
+  const d = new Date(last), h = Math.floor((Date.now() - last) / 3600000);
+  const when = `${pad2(d.getDate())}.${pad2(d.getMonth()+1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return askChoice('Yeni vardiya mı?', `Son görüntü ${when} tarihinde eklendi (${h} saat önce). Önceki vardiya bitirilmemiş görünüyor.\n\n"Önceki vardiyayı bitir" Excel'i kaydedip ekranı temizler; yapıştırdığın görüntü yeni vardiyaya eklenir.`,
+    [{ key:'cancel', text:'Vazgeç' }, { key:'add', text:'Bu vardiyaya ekle' }, { key:'finish', text:'Önceki vardiyayı bitir', primary:true }]);
+}
+async function addFiles(files){
+  const list = Array.from(files||[]).filter(f=> f && f.type && f.type.startsWith('image/'));
+  if(!list.length){ toast('Görüntü dosyası bulunamadı.'); return; }
+  if(!tabOwner){ toast('Araç başka bir sekmede açık — önce "Burada devam et".'); return; }
+  if(shiftAsk) return;                                           // soru açıkken gelen ikinci yapıştırma
+  shiftAsk = checkStaleShift();
+  let choice;
+  try{ choice = await shiftAsk; } finally { shiftAsk = null; }
+  if(choice==='cancel'){ toast('Görüntü eklenmedi.'); return; }
+  if(choice==='finish' && !(await finishShift())) { toast('Vardiya bitirilmediği için görüntü eklenmedi; tekrar yapıştırabilirsin.'); return; }
+  list.forEach(f=>{ addQueue = addQueue.then(()=> addOne(f)).catch(()=>{}); });
+}
+async function addOne(file){
+  let r;
+  try{ r = await readImageFile(file); }catch(e){ toast('⚠ ' + e.message); return; }
+  // "Sonrası" görüntüsü gerçek alınma saatini taşır (kilit açıksa kilit saati); yeni görüntü tur/kilit saatini alır.
+  const target = pendingAfter ? state.entries.find(x=> x.id===pendingAfter) : null;
+  const forAfter = !!(target && target.items.length===1);
+  const item = { id: newId('i'), w: r.w, h: r.h, time: forAfter ? (lockOn() ? state.lock.time : nowHHMM()) : pasteTime() };
+  const itemDate = pasteDate();
+  imgUrls.set(item.id, r.url);
+  saveImage(item.id, r.url);
+  if(pendingAfter){
+    const en = target;
+    pendingAfter = null;
+    if(forAfter){
+      en.items.push(item);
+      if(roundActive()) state.round.lastAt = Date.now();
+      selectedId = en.id; state.activeKey = keyOf(en);
+      commit(); revealSelected();
+      toast('Sonrası eklendi — öncesi/sonrası yan yana hazır.');
+      return;
+    }
+  }
+  if(!state.shiftId) state.shiftId = newId('v');   // vardiyanın ilk görüntüsü: vardiya kimliği (gün sonu kaydı bununla eşleşir)
+  const en = { id: newId('e'), seq: state.seq++, date: itemDate, label: '', note: '', noteOpen: false, items: [item] };
+  state.entries.push(en);
+  touchRound(item.time, itemDate);
+  const prevKey = activeSheet() ? activeSheet().key : null;
+  state.activeKey = keyOf(en);
+  selectedId = en.id;
+  commit(); revealSelected();
+  const s = activeSheet();
+  toast(prevKey && prevKey!==s.key ? `Görüntü ${s.name} sayfasına eklendi.` : 'Görüntü eklendi.');
+}
+window.addEventListener('paste', e=>{
+  const items = e.clipboardData ? Array.from(e.clipboardData.items) : [];
+  const files = items.filter(x=> x.type && x.type.startsWith('image/')).map(x=> x.getAsFile()).filter(Boolean);
+  if(!files.length) return;
+  e.preventDefault();
+  addFiles(files);
+});
+// Sayfanın herhangi bir yerine bırakılan görüntü eklenir (tarayıcı dosyayı açmasın).
+let dragDepth = 0;
+window.addEventListener('dragenter', e=>{ if(hasFiles(e)){ dragDepth++; $('#addZone').classList.add('drag'); } });
+window.addEventListener('dragleave', e=>{ if(hasFiles(e)){ dragDepth = Math.max(0, dragDepth-1); if(!dragDepth) $('#addZone').classList.remove('drag'); } });
+window.addEventListener('dragover', e=>{ if(hasFiles(e)) e.preventDefault(); });
+window.addEventListener('drop', e=>{
+  if(!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; $('#addZone').classList.remove('drag');
+  addFiles(e.dataTransfer.files);
+});
+function hasFiles(e){ return e.dataTransfer && Array.from(e.dataTransfer.types||[]).includes('Files'); }
+$('#fileInput').addEventListener('change', e=>{ const f = Array.from(e.target.files||[]); e.target.value=''; addFiles(f); });
+
+/* ---------------- Düzenleme işlemleri ---------------- */
+let undoStack = [];
+function pushUndo(u){ undoStack.push(u); if(undoStack.length > 30) undoStack.shift(); $('#undoBtn').disabled = false; }
+function performUndo(){
+  const u = undoStack.pop();
+  $('#undoBtn').disabled = !undoStack.length;
+  if(!u) return;
+  state.entries = u.entries;
+  if(u.activeKey) state.activeKey = u.activeKey;
+  u.entries.forEach(en=> en.items.forEach(im=>{ const url = imgUrls.get(im.id); if(url) saveImage(im.id, url); }));
+  pendingAfter = null;
+  commit();
+  toast(u.label + ' geri alındı.');
+}
+function snapshotEntries(){ return JSON.parse(JSON.stringify(state.entries)); }
+function findEntry(id){ return state.entries.find(e=> e.id===id); }
+
+function deleteEntry(en){
+  pushUndo({ label:'Silme', entries: snapshotEntries(), activeKey: state.activeKey });
+  state.entries = state.entries.filter(e=> e!==en);
+  if(pendingAfter===en.id) pendingAfter = null;
+  if(selectedId===en.id) selectedId = null;
+  commit();
+  gcImages();
+  toast('Görüntü silindi — ↩ Geri Al ile geri getirebilirsin.');
+}
+function pairEntry(en){
+  const sorted = sortEntries(state.entries);
+  const next = sorted[sorted.indexOf(en)+1];
+  const lblOk = next && (!(next.label||'').trim() || !(en.label||'').trim() || normLbl(next.label)===normLbl(en.label));
+  if(next && next.items.length===1 && !lblOk){
+    pendingAfter = en.id; selectedId = en.id;
+    commit();
+    toast(`Arkadaki görüntü başka bir başlıkta (${next.label}); ona dokunulmadı. Değişikliği yap, sonra "sonrası"nı yapıştır (Ctrl+V).`);
+    return;
+  }
+  if(next && next.items.length===1){
+    const sameSheet = keyOf(next)===keyOf(en);
+    if(sameSheet || confirm(`Bir sonraki görüntü (${next.items[0].time}${next.label ? ' · '+next.label : ''}) başka bir saatin sayfasında. Yine de "sonrası" olarak bununla eşleştirilsin mi?`)){
+      pushUndo({ label:'Öncesi/sonrası', entries: snapshotEntries(), activeKey: state.activeKey });
+      en.items.push(next.items[0]);
+      if(next.note && next.note.trim()){ en.note = (en.note && en.note.trim()) ? en.note + '\n' + next.note : next.note; en.noteOpen = true; }
+      if(!(en.label||'').trim() && next.label) en.label = next.label;
+      state.entries = state.entries.filter(e=> e!==next);
+      pendingAfter = null; selectedId = en.id;
+      commit(); revealSelected();
+      toast('Öncesi/sonrası oluşturuldu.');
+      return;
+    }
+  }
+  pendingAfter = en.id; selectedId = en.id;
+  commit();
+  toast('Değişikliği yap, sonra "sonrası" görüntüsünü yapıştır (Ctrl+V).');
+}
+function unpairEntry(en){
+  pushUndo({ label:'Ayırma', entries: snapshotEntries(), activeKey: state.activeKey });
+  const after = en.items.pop();
+  state.entries.push({ id:newId('e'), seq: state.seq++, pos: ordOf(en) + 0.5, date: en.date, label: en.label, note:'', noteOpen:false, items:[after] });
+  commit();
+  toast('Öncesi/sonrası ayrıldı.');
+}
+function swapEntry(en){
+  pushUndo({ label:'Yer değiştirme', entries: snapshotEntries(), activeKey: state.activeKey });
+  const [a, b] = en.items; const ta = a.time, tb = b.time;
+  en.items = [b, a]; b.time = ta; a.time = tb; // saatler yerinde kalır, görüntüler yer değiştirir
+  commit();
+}
+function commitTime(en, idx, val){
+  if(!/^\d{2}:\d{2}$/.test(val)){ render(); return; }
+  const oldKey = keyOf(en);
+  const oldTime = en.items[idx].time;
+  en.items[idx].time = val;
+  if(idx===0 && oldTime!==val){ en.pos = state.seq++; placeByRank(en); }   // yeni saat bloğunda sona, başlığı varsa sırasındaki yerine
+  const newKey = keyOf(en);
+  if(newKey !== oldKey){
+    state.activeKey = newKey; selectedId = en.id;
+    commit(); revealSelected();
+    toast(`Saat değişti → ${activeSheet().name} sayfasına taşındı.`);
+  } else commit();
+}
+function commitSheetDate(sheet, val){
+  if(!val) return;
+  sheet.entries.forEach(en=> en.date = val);
+  state.activeKey = val + '|' + pad2(sheet.hour);
+  const hc = state.hourChk || {};
+  if(hc[sheet.key] && !hc[state.activeKey] && sheet.key!==state.activeKey){ hc[state.activeKey] = hc[sheet.key]; delete hc[sheet.key]; }
+  commit();
+}
+
+/* ---------------- Çizim ---------------- */
+function commit(){ render(); saveState(); }
+function render(){
+  const sheets = sheetsList();
+  const s = activeSheet(sheets);
+  if(s) state.activeKey = s.key;
+  renderAddZone();
+  const hl = $('#headLine');
+  if(hl) hl.textContent = s ? `${fmtTR(s.date)} · ${s.name} sayfası · ${s.entries.length} görüntü` + (sheets.length > 1 ? ` · toplam ${sheets.length} sayfa` : '') : 'Henüz görüntü yok — ilk görüntüyü yapıştır';
+  renderSide(s);
+  renderPreview(sheets, s);
+  syncHeaderHeight();
+}
+function renderAddZone(){
+  const z = $('#addZone');
+  if(!state.lock) state.lock = { on:false, time:'' };
+  const lk = state.lock;
+  const pen = pendingAfter ? findEntry(pendingAfter) : null;
+  z.classList.toggle('waiting', !!pen);
+  z.innerHTML = pen
+    ? `<b>Sıradaki görüntü "sonrası" olarak eklenecek</b>
+       <span class="sub">${escapeHtml((pen.label||'Görüntü') + ' · ' + pen.items[0].time)} için değişiklik sonrası görüntüyü yapıştır ya da buraya bırak</span>
+       <div class="row"><button class="btn small" data-act="pick" type="button">${ic("upload")}Dosya Seç</button><button class="btn small" data-act="cancelpair" type="button">Vazgeç</button></div>`
+    : `<b>Görüntüyü yapıştır (Ctrl+V) ya da buraya bırak</b>
+       <span class="sub">${lk.on ? `Kilitli saatle (${escapeHtml(lk.time)}) o saatin sayfasına eklenir` : 'Saatine göre o saatin sayfasına, en alta eklenir'}</span>
+       <div class="row"><button class="btn small" data-act="pick" type="button">${ic("upload")}Dosya Seç</button></div>`;
+  z.innerHTML += `<div class="lockrow${lk.on ? ' on' : ''}"><label title="Açıkken eklediğin her görüntüye aynı saat yazılır, tek tek değiştirmen gerekmez"><input type="checkbox" id="lockOn" ${lk.on?'checked':''}> Aynı saat</label>
+      <input type="time" class="t-in" id="lockTime" value="${escapeAttr(lk.time||'')}" ${lk.on?'':'disabled'}>${lk.on ? `<span class="hint" style="display:inline-flex;align-items:center;gap:4px">${ic('lock')}kilitli</span>` : ''}</div>
+      ${lk.on && lk.time && hourOf(lk.time)!==new Date().getHours() ? `<span class="lockwarn">Dikkat: kilitli saat (${escapeHtml(lk.time)}) şu anki saatten farklı — yeni saate geçtiysen kilidi kapat ya da saati güncelle.</span>` : ''}`;
+  if(!pen && !lk.on && roundMs() > 0){
+    const act = roundActive();
+    roundWasActive = act;
+    z.innerHTML += act
+      ? `<div class="roundrow on">${ic('clock')}<span>Tur sürüyor · <b>${escapeHtml(state.round.time)}</b> · yeni tur için <b id="roundLeft">${fmtLeft(roundLeftMs())}</b></span><button class="btn small" type="button" data-act="newround" title="Süre dolmadan yeni bir tur başlat">Yeni tur</button></div>`
+      : `<div class="roundrow">${ic('clock')}<span>Otomatik tur: son görüntüden sonraki ${state.roundMin} dk içinde gelenler aynı saate yazılır</span></div>`;
+  }
+  if(!pen) z.innerHTML += zoneChipsHtml();
+}
+// Saatin beklenen ekranları: kalanlar düğme, kullanılanlar küçük yeşil tik. Tıklanan isim, açık sayfadaki ilk isimsiz görüntüye verilir.
+function zoneChipsHtml(){
+  const sh = activeSheet();
+  const sheets = sheetsList();
+  const key = sh ? sh.key : pasteKey();
+  const first = !sheets.length || key <= sheets[0].key;
+  const list = hourChecklist(key, first);
+  if(!list.length) return '';
+  const used = sh ? usedLabels(sh) : new Set();
+  const todo = list.filter(l=> !used.has(normLbl(l))), done = list.filter(l=> used.has(normLbl(l)));
+  const tip = sh ? 'Açık sayfadaki ilk isimsiz görüntüye bu ismi ver' : 'Önce bir görüntü yapıştır';
+  return `<div class="zchips"><div class="zchips-h">${sh ? escapeHtml(sh.name) + ' · ' : ''}${first ? 'İlk saatte' : 'Bu saatte'} kalan <b>${todo.length}/${list.length}</b></div>
+    <div class="zchips-row">${todo.length ? todo.map(l=> `<button type="button" class="sugg-chip" data-sugg="${escapeAttr(l)}" title="${tip}">${escapeHtml(l)}</button>`).join('') : '<span class="zchips-ok">hepsi eklendi ✓</span>'}</div>
+    ${done.length ? `<div class="zchips-row done">${done.map(l=> `<button type="button" class="sugg-chip used" data-sugg="${escapeAttr(l)}" title="${tip}">✓ ${escapeHtml(l)}</button>`).join('')}</div>` : ''}</div>`;
+}
+function nextUnnamed(sh){
+  return sh ? sh.entries.find(en=> !(en.label||'').trim() && en.items.length===1 && pendingAfter!==en.id) : null;
+}
+function assignZoneLabel(name){
+  const sh = activeSheet();
+  if(!sh){ toast('Önce bir görüntü yapıştır.'); return; }
+  const en = nextUnnamed(sh);
+  // İsimsiz görüntü yoksa hiçbir görüntünün adı kendiliğinden değiştirilmez (yanlışlıkla isim ezilmesin).
+  if(!en){ toast('Bu sayfada isimsiz görüntü yok. Bir görüntünün adını değiştirmek için kartındaki başlığa tıkla.'); return; }
+  setEntryLabel(en.id, name);
+}
+function toggleLockTo(time){
+  if(state.lock.on && state.lock.time===time){
+    state.lock.on = false; toast('Aynı saat kapandı: görüntüler o anki saatle eklenecek.');
+  } else {
+    const sh = activeSheet();
+    state.lock = { on:true, time, date: sh ? sh.date : null }; toast(`Aynı saat açık: yeni görüntüler ${time} olarak eklenecek.`);
+  }
+  render(); saveState();
+}
+/* ---------------- Otomatik tur ----------------
+   Bir görüntü yapıştırınca tur başlar; son görüntüden itibaren roundMin dakika içinde gelenler aynı saate yazılır.
+   "Aynı saat" kilidi açıksa kilit geçerlidir. roundMin = 0 → kapalı. */
+const ROUND_OPTIONS = [0, 1, 2, 3, 5];
+function roundMs(){ return (ROUND_OPTIONS.includes(state.roundMin) ? state.roundMin : 1) * 60000; }
+function lockOn(){ return !!(state.lock && state.lock.on && state.lock.time); }
+function roundActive(){
+  const r = state.round;
+  return !!(r && r.time && roundMs() > 0 && Date.now() - r.lastAt < roundMs() && Date.now() >= r.lastAt);
+}
+function roundLeftMs(){ return roundActive() ? Math.max(0, roundMs() - (Date.now() - state.round.lastAt)) : 0; }
+function touchRound(time, date){
+  if(roundMs() <= 0){ state.round = null; return; }
+  if(roundActive() && state.round.time===time) state.round.lastAt = Date.now();
+  else state.round = { time, date: date || todayISO(), lastAt: Date.now() };
+}
+// Bir sonraki yapıştırmanın saati ve tarihi: kilit > süren tur > şu an.
+function pasteTime(){ return lockOn() ? state.lock.time : (roundActive() ? state.round.time : nowHHMM()); }
+function lockDate(){
+  if(state.lock.date) return state.lock.date;                 // bir bloğa kilitlenince o bloğun tarihi
+  const [h, m] = state.lock.time.split(':').map(Number), d = new Date();
+  const diff = (h*60 + m) - (d.getHours()*60 + d.getMinutes());
+  if(diff > 720) d.setDate(d.getDate() - 1); else if(diff < -720) d.setDate(d.getDate() + 1);
+  return toISO(d);
+}
+function pasteDate(){ return lockOn() ? lockDate() : ((roundActive() && state.round.date) ? state.round.date : todayISO()); }
+const fmtLeft = ms=> { const t = Math.ceil(ms/1000); return Math.floor(t/60) + ':' + pad2(t % 60); };
+let roundWasActive = false;
+setInterval(()=>{
+  const act = roundActive();
+  if(act){ const el = document.getElementById('roundLeft'); if(el) el.textContent = fmtLeft(roundLeftMs()); }
+  if(act !== roundWasActive){
+    roundWasActive = act;
+    renderAddZone();
+    const sh = sheetsList(); renderPreview(sh, activeSheet(sh));   // "sonraki görüntü buraya" yeri değişebilir
+  }
+}, 1000);
+function pasteKey(){ return pasteDate() + '|' + pad2(hourOf(pasteTime())); }
+function remainingFor(key){
+  const sheets = sheetsList();
+  const sh = sheets.find(x=> x.key===key);
+  const first = !sheets.length || key <= sheets[0].key;
+  const list = hourChecklist(key, first);
+  const used = sh ? usedLabels(sh) : new Set();
+  return list.filter(l=> !used.has(normLbl(l)));
+}
+function lastAddedTime(){
+  let best = null;
+  state.entries.forEach(en=>{ if(!best || en.seq > best.seq) best = en; });
+  return best ? best.items[0].time : nowHHMM();
+}
+$('#addZone').addEventListener('change', e=>{
+  if(e.target.id==='lockOn'){
+    state.lock.on = e.target.checked;
+    if(state.lock.on){ state.lock.time = lastAddedTime(); state.lock.date = null; }
+    render(); saveState();
+    toast(state.lock.on ? `Aynı saat açık: yeni görüntüler ${state.lock.time} olarak eklenecek.` : 'Aynı saat kapandı: görüntüler o anki saatle eklenecek.');
+  } else if(e.target.id==='lockTime'){
+    if(/^\d{2}:\d{2}$/.test(e.target.value)){ state.lock.time = e.target.value; state.lock.date = null; render(); saveState(); }
+  }
+});
+$('#addZone').addEventListener('click', e=>{
+  // Dosya penceresi yalnızca "Dosya Seç" düğmesiyle açılır; alana tıklamak sadece yapıştırmaya hazırlar.
+  if(e.target.closest('.lockrow')) return;
+  const chip = e.target.closest('[data-sugg]');
+  if(chip){ assignZoneLabel(chip.dataset.sugg); return; }
+  const b = e.target.closest('[data-act]');
+  if(b && b.dataset.act==='newround'){ state.round = null; saveState(); renderAddZone(); const sh = sheetsList(); renderPreview(sh, activeSheet(sh)); toast('Yeni tur: sıradaki görüntü o anki saatle başlar.'); return; }
+  if(b && b.dataset.act==='cancelpair'){ pendingAfter = null; render(); saveState(); return; }
+  if(b && b.dataset.act==='pick'){ $('#fileInput').click(); return; }
+  $('#addZone').focus();
+});
+
+let nextUnnamedId = null;
+function renderSide(s){
+  closePicker();
+  const head = $('#sideHead'), list = $('#entryList');
+  if(!s){
+    head.innerHTML = '';
+    list.innerHTML = `<div class="side-empty">Henüz görüntü yok. Eklediğin görüntüler burada saat sırasıyla listelenir.</div>`;
+    return;
+  }
+  head.innerHTML = `<b>${escapeHtml(s.name)}</b> sayfası · <label>Tarih <input type="date" id="sheetDate" value="${escapeAttr(s.date)}"></label> · ${s.entries.length} görüntü`;
+  head.querySelector('#sheetDate').addEventListener('change', e=> commitSheetDate(s, e.target.value));
+  const nu = nextUnnamed(s); nextUnnamedId = nu ? nu.id : null;
+  list.innerHTML = timeGroups(s.entries).map(g=> `<div class="grp" data-time="${escapeAttr(g.time)}">
+      <div class="grp-head">${ic("clock")}<b>${escapeHtml(g.time||'—')}</b> · ${g.entries.length}
+        ${(state.lock && state.lock.on && state.lock.time===g.time)
+          ? `<button class="btn small lockbtn on" type="button" data-act="lockgrp" data-time="${escapeAttr(g.time)}" title="Aynı saat kilidini kapat">${ic("lock")}Kilitli</button>`
+          : `<button class="btn small lockbtn" type="button" data-act="lockgrp" data-time="${escapeAttr(g.time)}" title="Bundan sonra eklediğin görüntüler bu saatle eklensin">${ic("unlock")}Bu saate ekle</button>`}
+        <div class="spacer"></div><label title="Bu saatteki tüm görüntülerin saatini birlikte değiştir">Hepsinin saati <input type="time" class="t-in" data-act="grouptime" data-orig="${escapeAttr(g.time)}" value="${escapeAttr(g.time)}"></label></div>
+      <div class="grp-body">${g.entries.map(cardHtml).join('')}</div></div>`).join('');
+}
+/* Başlık listesi — ⚙ Başlıklar'dan düzenlenir. first/other: o saatlerin hatırlatma listesinde olsun mu.
+   Varsayılan: eski düzende ilk saatte 9 görüntü (TUR'lar dahil), diğer saatlerde 7 görüntü alınıyordu. */
+// Dizideki sıra = rapor sırası (⚙ Başlıklar'dan ↑ ↓ ile değişir). custom: elle yazılmış, sıralamaya girmez.
+const DEFAULT_LABELS = [
+  {name:'Cora EXSD', first:true, other:true}, {name:'Cora PPF', first:true, other:true},
+  {name:'Rodeo', first:true, other:true}, {name:'Rodeo Single', first:true, other:true},
+  {name:'Collate', first:true, other:true}, {name:'Single TUR', first:true, other:false},
+  {name:'Multis TUR', first:true, other:false}, {name:'Picker Activity', first:true, other:true},
+  {name:'Ledger', first:true, other:true}, {name:'Lagrange', first:false, other:false},
+];
+const LABELS_V = 2;
+/* ---------------- Renk aileleri ----------------
+   Her başlık bir aileye bağlıdır; aile içindeki başlıklar rapor sırasına göre ailenin tonlarını sırayla alır.
+   Renkler hem Excel'de hem önizlemede hem kartlarda aynıdır. */
+const FAMILIES = {
+  cora:    { name:'Cora',            tones:['#C2611C'],                                 tint:'#FCEBDD', ink:'#552A08' },
+  info:    { name:'Bilgi ekranları', tones:['#1D5BB8','#3B7BD4','#1F82B4','#5468CC'],   tint:'#E5EEFA', ink:'#13305C' },
+  collate: { name:'Collate / TUR',   tones:['#0B7A6F','#0F8A80','#127489','#2C8A6A'],   tint:'#DDF2EE', ink:'#09433C' },
+  change:  { name:'Değişiklik',      tones:['#1F2B45'],                                 tint:'#E2E6EE', ink:'#1F2B45' },
+  gray:    { name:'Diğer',           tones:['#6A7482'],                                 tint:'#EEF1F4', ink:'#2F3742' },
+};
+const FAM_ORDER = ['cora','info','collate','change','gray'];
+const FRAME = '#3A414B';                        // tarih çubuğu + dikey saat sütunu (L çerçeve)
+const DEFAULT_FAM = { 'cora exsd':'cora', 'cora ppf':'cora', 'rodeo':'info', 'rodeo single':'info', 'ledger':'info',
+  'picker activity':'info', 'collate':'collate', 'single tur':'collate', 'multis tur':'collate', 'lagrange':'change' };
+function defOf(label){ const k = normLbl(label); return k ? labelDefs().find(d=> normLbl(d.name)===k) : null; }
+function famOfLabel(label){ const d = defOf(label); return (d && FAMILIES[d.fam]) ? d.fam : 'gray'; }
+function toneOfLabel(label){
+  const fam = famOfLabel(label), F = FAMILIES[fam];
+  const same = labelDefs().filter(d=> d.fam===fam);
+  const i = Math.max(0, same.findIndex(d=> normLbl(d.name)===normLbl(label)));
+  return F.tones[i % F.tones.length];
+}
+// Görüntünün renkleri: başlığı varsa başlığın ailesi; başlıksız öncesi/sonrası → Değişiklik; başlıksız tek görüntü → Diğer.
+function entryColors(en){
+  const lbl = (en.label||'').trim();
+  const fam = lbl ? famOfLabel(lbl) : (isPairView(en) ? 'change' : 'gray');
+  const F = FAMILIES[fam];
+  return { fam, bar: lbl ? toneOfLabel(lbl) : F.tones[0], tint: F.tint, ink: F.ink };
+}
+const collator = new Intl.Collator('tr', { sensitivity:'base', numeric:true });
+const sortAlpha = arr=> arr.slice().sort((a,b)=> collator.compare(a,b));
+function labelDefs(){
+  if(!Array.isArray(state.labels) || !state.labels.length){ state.labels = JSON.parse(JSON.stringify(DEFAULT_LABELS)); state.labelsV = LABELS_V; }
+  state.labels.forEach(d=>{ if(!d.fam || !FAMILIES[d.fam]) d.fam = DEFAULT_FAM[normLbl(d.name)] || 'gray'; });
+  return state.labels;
+}
+// Eski (alfabetik) listeyi yeni rapor sırasına taşır; varsayılanda olmayanlar sona, sırasız olarak.
+function migrateLabels(){
+  if(state.labelsV === LABELS_V) return;
+  const old = labelDefs().slice();
+  const byName = new Map(old.map(d=> [normLbl(d.name), d]));
+  const next = DEFAULT_LABELS.map(d=>{ const o = byName.get(normLbl(d.name)); return o ? { name:o.name, first:!!o.first, other:!!o.other, fam:o.fam } : { ...d }; });
+  old.forEach(d=>{ if(!DEFAULT_LABELS.some(x=> normLbl(x.name)===normLbl(d.name))) next.push({ name:d.name, first:!!d.first, other:!!d.other, custom:true, fam:d.fam }); });
+  state.labels = next; state.labelsV = LABELS_V;
+}
+function rankOf(label){
+  const k = normLbl(label); if(!k) return null;
+  const defs = labelDefs().filter(d=> !d.custom);
+  const i = defs.findIndex(d=> normLbl(d.name)===k);
+  return i < 0 ? null : i;
+}
+// Başlık seçilince: görüntü kendi saat bloğunda rapor sırasındaki yerine geçer.
+// Zaten doğru aralıktaysa yerinden oynamaz; başlıksız/elle yazılmış/öncesi-sonrası girdiler yerinde kalır.
+function placeByRank(en){
+  if(en.items.length!==1 || pendingAfter===en.id) return false;
+  const r = rankOf(en.label); if(r===null) return false;
+  const g = groupOf(en);
+  const others = g.filter(x=> x!==en);
+  const ranked = x=> x.items.length===1 && rankOf(x.label)!==null;
+  const myIdx = g.indexOf(en);
+  const okBefore = g.slice(0, myIdx).every(x=> !ranked(x) || rankOf(x.label) <= r);
+  const okAfter = g.slice(myIdx+1).every(x=> !ranked(x) || rankOf(x.label) > r);
+  if(okBefore && okAfter) return false;
+  let at = others.findIndex(x=> ranked(x) && rankOf(x.label) > r);
+  if(at < 0){
+    let last = -1; others.forEach((x,i)=>{ if(ranked(x) && rankOf(x.label) <= r) last = i; });
+    at = last + 1;
+  }
+  others.splice(at, 0, en);
+  renumber(others);
+  return true;
+}
+// Seçili saatteki her bloğu rapor sırasına dizer: sıralı başlıklar kendi aralarında sıralanır,
+// başlıksız/elle yazılmış/öncesi-sonrası girdiler bulundukları yerde kalır.
+function sortSheetByRank(sh){
+  timeGroups(sh.entries).forEach(g=>{
+    const list = g.entries.slice();
+    const slots = [], items = [];
+    list.forEach((x,i)=>{ if(x.items.length===1 && rankOf(x.label)!==null){ slots.push(i); items.push(x); } });
+    items.sort((a,b)=> rankOf(a.label) - rankOf(b.label) || ordOf(a) - ordOf(b));
+    slots.forEach((si,k)=> list[si] = items[k]);
+    renumber(list);
+  });
+}
+function allLabelNames(){ return labelDefs().map(d=> d.name); }   // seçicide rapor sırası (elle yazılanlar sonda)
+function checklistFor(first){ return labelDefs().filter(d=> first ? d.first : d.other).map(d=> d.name); }   // rapor sırasıyla
+// 1.3.0: saat sayfasına özel fark (state.hourChk[key] = { on:[...], off:[...] }, normLbl) — önceki/sonraki saatler varsayılanla kalır
+function isFirstKey(key){ const sheets = sheetsList(); return !sheets.length || key <= sheets[0].key; }
+function hourChecklist(key, first){
+  const o = (state.hourChk || {})[key];
+  if(!o) return checklistFor(first);
+  const on = new Set(o.on || []), off = new Set(o.off || []);
+  return labelDefs().filter(d=>{ const n = normLbl(d.name); return on.has(n) || (!off.has(n) && (first ? d.first : d.other)); }).map(d=> d.name);
+}
+function toggleHourLabel(key, name){
+  const first = isFirstKey(key), n = normLbl(name);
+  const def = labelDefs().find(d=> normLbl(d.name)===n);
+  const dflt = !!def && !!(first ? def.first : def.other);
+  const cur = hourChecklist(key, first).some(l=> normLbl(l)===n);
+  if(!state.hourChk) state.hourChk = {};
+  const o = state.hourChk[key] || { on:[], off:[] };
+  o.on = (o.on || []).filter(x=> x!==n); o.off = (o.off || []).filter(x=> x!==n);
+  if(cur===dflt) (dflt ? o.off : o.on).push(n);   // varsayılandan ayrılıyor; değilse varsayılana dönüyor
+  if(o.on.length || o.off.length) state.hourChk[key] = o; else delete state.hourChk[key];
+  commit();
+}
+function resetHourLabels(key){ if(state.hourChk && state.hourChk[key]){ delete state.hourChk[key]; commit(); } }
+function hasLabelDef(name){ return labelDefs().some(d=> normLbl(d.name)===normLbl(name)); }
+// Elle yazılan yeni başlığı listeye ekler (sonradan önerilsin diye).
+function rememberLabel(name, fam){ name = String(name||'').trim(); if(name && !hasLabelDef(name)) labelDefs().push({ name, first:false, other:false, custom:true, fam: FAMILIES[fam] ? fam : 'gray' }); }
+function syncLabelsFromEntries(){ labelDefs().forEach(d=> d.name = fixLabel(d.name)); migrateLabels(); state.entries.forEach(en=> rememberLabel(en.label)); }
+function hourSuggestions(s){
+  const sheets = sheetsList();
+  const first = sheets.length && sheets[0].key===s.key;
+  return { first, list: hourChecklist(s.key, first) };
+}
+function usedLabels(s, exceptEntry){
+  return new Set(s.entries.filter(en=> en!==exceptEntry).map(en=> normLbl(en.label)).filter(Boolean));
+}
+function suggestionsHtml(s){
+  const { first, list } = hourSuggestions(s);
+  const used = usedLabels(s);
+  const todo = list.filter(l=> !used.has(normLbl(l))), done = list.filter(l=> used.has(normLbl(l)));
+  const chip = (l, u)=> `<button type="button" class="sugg-chip${u ? ' used' : ''}" data-sugg="${escapeAttr(l)}" title="Seçili görüntünün başlığı yap">${u ? '✓ ' : ''}${escapeHtml(l)}</button>`;
+  return `<div class="sugg" style="width:100%"><span>${first ? 'İlk saatte' : 'Bu saatte'} kalan (${todo.length}/${list.length}):</span>${
+      todo.length ? todo.map(l=> chip(l,false)).join('') : '<span>hepsi eklendi ✓</span>'}
+    ${done.length ? `<span class="sep"></span><span>Kullanılanlar:</span>${done.map(l=> chip(l,true)).join('')}` : ''}</div>`;
+}
+function commitGroupTime(oldTime, val){
+  if(!/^\d{2}:\d{2}$/.test(val) || val===oldTime){ render(); return; }
+  const sh = activeSheet(); if(!sh) return;
+  const moving = sh.entries.filter(en=> (en.items[0].time||'')===oldTime);
+  const oldKey = sh.key;
+  moving.forEach(en=> en.items[0].time = val);
+  if(moving.length){
+    const nk = keyOf(moving[0]);
+    if(nk !== oldKey){ state.activeKey = nk; commit(); toast(`${moving.length} görüntü ${val} saatine alındı → ${activeSheet().name} sayfasına taşındı.`); return; }
+  }
+  commit(); toast(`${moving.length} görüntünün saati ${val} yapıldı.`);
+}
+/* ---------------- Hazır notlar ----------------
+   Notlar "kısım" bazında önerilir: Cora EXSD ve Cora PPF → Cora, Rodeo ve Rodeo Single → Rodeo, Single/Multis TUR → TUR;
+   diğer her başlık kendi kısmıdır (elle yazılanlar Ayarlar'dan bir kısma bağlanabilir).
+   pinned = Ayarlar'daki kalıcı hazır not; diğerleri yazdığın notlardan kendiliğinden hatırlanır (kısım başına son 10). */
+const NOTE_GROUP_DEFAULT = { 'cora exsd':'Cora', 'cora ppf':'Cora', 'rodeo':'Rodeo', 'rodeo single':'Rodeo', 'single tur':'TUR', 'multis tur':'TUR' };
+const NOTE_RECENT_MAX = 10;
+function notesArr(){ if(!Array.isArray(state.notes)) state.notes = []; return state.notes; }
+function noteGroupOf(label){
+  const l = String(label||'').trim(); if(!l) return '';
+  const d = defOf(l);
+  if(d && d.noteGroup) return d.noteGroup;
+  return NOTE_GROUP_DEFAULT[normLbl(l)] || (d ? d.name : l);
+}
+function noteGroupsList(){
+  const out = [];
+  labelDefs().forEach(d=>{ const g = noteGroupOf(d.name); if(g && !out.includes(g)) out.push(g); });
+  notesArr().forEach(n=>{ if(n.group && !out.includes(n.group)) out.push(n.group); });
+  return out;
+}
+function notesFor(group, exclude){
+  const ex = String(exclude||'').trim();
+  return notesArr().filter(n=> n.group===group && n.text!==ex)
+    .sort((a,b)=> (b.pinned?1:0)-(a.pinned?1:0) || (b.lastAt||0)-(a.lastAt||0));
+}
+function findNote(group, text){ return notesArr().find(n=> n.group===group && n.text===text); }
+function rememberNote(group, text, pin){
+  text = String(text||'').trim(); if(!group || !text) return null;
+  let n = findNote(group, text);
+  if(n){ n.lastAt = Date.now(); if(pin) n.pinned = true; }
+  else { n = { id:newId('n'), text, group, pinned:!!pin, uses:0, lastAt:Date.now() }; notesArr().push(n); }
+  // kısım başına son NOTE_RECENT_MAX kendiliğinden hatırlanan not tutulur
+  const recent = notesArr().filter(x=> !x.pinned && x.group===group).sort((a,b)=> (b.lastAt||0)-(a.lastAt||0));
+  const drop = new Set(recent.slice(NOTE_RECENT_MAX));
+  if(drop.size) state.notes = notesArr().filter(x=> !drop.has(x));
+  return n;
+}
+function noteBarHtml(en){
+  const group = noteGroupOf(en.label);
+  if(!group) return `<div class="notebar"><span class="hint">Başlık seçince bu kısmın hazır notları burada çıkar.</span></div>`;
+  const cur = String(en.note||'').trim();
+  const pinned = cur ? findNote(group, cur) : null;
+  const sugg = notesFor(group, cur).slice(0, 6);
+  return `<div class="notebar">${sugg.map(n=> `<button type="button" class="note-chip${n.pinned ? ' pinned' : ''}" data-note="${escapeAttr(n.id)}" title="${escapeAttr(n.text)}">${n.pinned ? '★ ' : ''}${escapeHtml(n.text)}</button>`).join('')
+    || `<span class="hint">${escapeHtml(group)} için henüz hazır not yok.</span>`}
+    <button type="button" class="btn small notepin${pinned && pinned.pinned ? ' on' : ''}" data-act="pinnote" title="${pinned && pinned.pinned ? 'Hazır notlardan çıkar' : 'Bu notu ' + escapeAttr(group) + ' hazır notlarına ekle'}">${pinned && pinned.pinned ? '★' : '☆'} Hazır not</button></div>`;
+}
+
+/* ---------------- Başlık seçici ----------------
+   Sıralama: (1) önceki görüntünün başlığıyla ilgili olanlar (Cora EXSD → Cora PPF gibi, ortak kelime),
+   (2) diğerleri rapor sırasıyla, (3) en altta bu saatte zaten seçilmiş olanlar — hepsi tıklanıp seçilebilir.
+   ✎ ile listede olmayan bir başlık elle yazılır; yazılan başlık listeye eklenir ve sonra önerilir. */
+let picker = null;        // { el, entryId }
+let manualFor = null;     // elle yazma modundaki girdi id
+function setEntryLabel(id, label){
+  const en = findEntry(id); if(!en) return;
+  const changed = normLbl(en.label) !== normLbl(label);
+  en.label = String(label||'').trim();
+  rememberLabel(en.label);
+  if(en.label) en.labeledAt = Date.now();
+  selectedId = en.id;
+  closePicker();
+  const moved = changed && placeByRank(en);
+  commit();
+  if(moved){ revealSelected(); toast(`${en.label} rapor sırasındaki yerine alındı.`); }
+}
+const wordsOf = l=> new Set(normLbl(l).split(/\s+/).filter(w=> w.length > 1));
+function pickerGroups(sh, en){
+  // "Seçilenler" yalnızca aynı saat bloğundaki (ör. hepsi 15:15) görüntülerden oluşur; 15:45'teki yeni blok kendi içinde değerlendirilir.
+  const used = new Set(groupOf(en).filter(x=> x!==en).map(x=> normLbl(x.label)).filter(Boolean));
+  let prev = null;
+  state.entries.forEach(x=>{ if(x!==en && x.label && x.labeledAt && (!prev || x.labeledAt > prev.labeledAt)) prev = x; });
+  if(!prev){ const idx = sh.entries.indexOf(en); prev = idx > 0 ? sh.entries[idx-1] : null; }
+  const pl = prev ? (prev.label||'').trim() : '';
+  const pw = pl ? wordsOf(pl) : new Set();
+  const isRel = n=> pw.size && normLbl(n)!==normLbl(pl) && [...wordsOf(n)].some(w=> pw.has(w));
+  const names = allLabelNames();
+  const fresh = names.filter(n=> !used.has(normLbl(n)));
+  return { prevLabel: pl, related: fresh.filter(isRel), rest: fresh.filter(n=> !isRel(n)), usedList: names.filter(n=> used.has(normLbl(n))) };
+}
+function closePicker(){
+  if(!picker) return;
+  picker.el.remove(); picker = null;
+  document.querySelectorAll('.lblbtn.open').forEach(b=> b.classList.remove('open'));
+}
+function pickerAnchor(){ return picker ? document.querySelector(`.card[data-entry="${picker.entryId}"] .lblbtn`) : null; }
+function positionPicker(){
+  const a = pickerAnchor();
+  if(!a){ closePicker(); return; }
+  const r = a.getBoundingClientRect();
+  if(r.bottom < 0 || r.top > window.innerHeight){ closePicker(); return; }
+  const el = picker.el;
+  el.style.left = Math.max(4, Math.min(r.left, window.innerWidth - 250)) + 'px';
+  el.style.width = Math.max(240, r.width) + 'px';
+  const below = window.innerHeight - r.bottom;
+  if(below < 260 && r.top > below){ el.style.top = ''; el.style.bottom = (window.innerHeight - r.top + 4) + 'px'; el.style.maxHeight = Math.min(340, r.top - 12) + 'px'; }
+  else { el.style.bottom = ''; el.style.top = (r.bottom + 4) + 'px'; el.style.maxHeight = Math.min(340, below - 12) + 'px'; }
+}
+function openPicker(en){
+  const sh = activeSheet(); if(!sh) return;
+  if(picker && picker.entryId===en.id){ closePicker(); return; }
+  closePicker();
+  const g = pickerGroups(sh, en);
+  const cur = normLbl(en.label);
+  const opt = (n, cls)=> `<button type="button" class="opt ${cls||''}${normLbl(n)===cur ? ' cur' : ''}" data-v="${escapeAttr(n)}">${escapeHtml(n)}</button>`;
+  const el = document.createElement('div');
+  el.className = 'lblpop';
+  el.innerHTML =
+      (g.related.length ? `<div class="sec">“${escapeHtml(g.prevLabel)}” sonrası</div>${g.related.map(n=> opt(n,'rel')).join('')}` : '')
+    + (g.rest.length ? `<div class="sec">Başlıklar</div>${g.rest.map(n=> opt(n)).join('')}` : '')
+    + (g.usedList.length ? `<div class="sec">${escapeHtml(en.items[0].time || '')} bloğunda seçilenler</div>${g.usedList.map(n=> opt(n,'used')).join('')}` : '')
+    + `<button type="button" class="act" data-pact="manual">Listede yok — elle yaz…</button>`
+    + (en.label ? `<button type="button" class="act" data-pact="clear">✕ Başlığı kaldır</button>` : '');
+  el.addEventListener('click', ev=>{
+    const o = ev.target.closest('.opt');
+    if(o){ setEntryLabel(en.id, o.dataset.v); return; }
+    const a = ev.target.closest('[data-pact]'); if(!a) return;
+    if(a.dataset.pact==='clear') setEntryLabel(en.id, '');
+    else if(a.dataset.pact==='manual'){ closePicker(); startManual(en.id); }
+  });
+  document.body.appendChild(el);
+  picker = { el, entryId: en.id };
+  const btn = pickerAnchor(); if(btn) btn.classList.add('open');
+  positionPicker();
+  const first = el.querySelector('.opt'); if(first) el.scrollTop = 0;
+}
+let manualFam = 'gray', manualFamChosen = false;
+function startManual(id){
+  const en = findEntry(id);
+  manualFam = en && en.label ? famOfLabel(en.label) : 'gray'; manualFamChosen = false;
+  manualFor = id; selectedId = id; render();
+  const inp = document.querySelector(`.card[data-entry="${id}"] input[data-act="lblinput"]`);
+  if(inp){ inp.focus(); inp.select(); }
+}
+function finishManual(inp, save){
+  if(!manualFor) return;
+  const id = manualFor; manualFor = null;
+  if(!save){ render(); return; }
+  const name = String(inp.value||'').trim();
+  if(name){
+    rememberLabel(name, manualFam);                       // yeni başlık: seçilen aile (seçilmediyse gri)
+    if(manualFamChosen){ const d = defOf(name); if(d) d.fam = manualFam; }   // var olan başlık: aile seçildiyse güncelle
+  }
+  setEntryLabel(id, name);
+}
+document.addEventListener('mousedown', e=>{
+  if(!picker) return;
+  if(picker.el.contains(e.target) || e.target.closest('.lblbtn')) return;
+  closePicker();
+}, true);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePicker(); });
+document.addEventListener('scroll', e=>{ if(picker && !picker.el.contains(e.target)) positionPicker(); }, true);
+window.addEventListener('resize', ()=>{ if(picker) positionPicker(); });
+
+function thumbHtml(en, i, caption){
+  const im = en.items[i];
+  if(!im) return `<div class="thumb"><div class="lbl2">${caption}</div><div class="img wait">Sonrası bekleniyor<br>Ctrl+V ile yapıştır</div></div>`;
+  return `<div class="thumb"><div class="lbl2"><span>${caption}</span>
+      <input type="time" class="t-in" data-act="time" data-idx="${i}" data-orig="${escapeAttr(im.time)}" value="${escapeAttr(im.time)}" title="Saati değiştirebilirsin; başka bir saate geçerse görüntü o saatin sayfasına taşınır"></div>
+    <div class="img"><img src="${imgUrls.get(im.id)||''}" alt=""></div></div>`;
+}
+function moveBtns(en){
+  const g = groupOf(en); if(g.length < 2) return '';
+  const i = g.indexOf(en);
+  return `<button class="mvbtn" type="button" data-act="up" title="Yukarı taşı" ${i===0?'disabled':''}>↑</button><button class="mvbtn" type="button" data-act="down" title="Aşağı taşı" ${i===g.length-1?'disabled':''}>↓</button>`;
+}
+function moveEntry(en, dir){
+  const g = groupOf(en); const i = g.indexOf(en), j = i + dir;
+  if(j < 0 || j >= g.length) return;
+  g.splice(i, 1); g.splice(j, 0, en); renumber(g);
+  selectedId = en.id; commit(); revealSelected();
+}
+function cardHtml(en){
+  const pair = isPairView(en), pending = pendingAfter===en.id;
+  let btns = `<button class="btn small" type="button" data-act="note">${en.noteOpen ? ic('x')+'Notu kaldır' : ic('pen')+'Not ekle'}</button>`;
+  if(en.items.length===2){
+    btns += `<button class="btn small" type="button" data-act="swap" title="Öncesi ile sonrasının yerini değiştir">${ic("swap")}Yer değiştir</button>`;
+    btns += `<button class="btn small" type="button" data-act="unpair">${ic("split")}Ayır</button>`;
+  } else if(pending){
+    btns += `<button class="btn small" type="button" data-act="cancelpair">Vazgeç</button>`;
+  } else {
+    btns += `<button class="btn small" type="button" data-act="pair" title="Bu görüntü öncesi olur; bir sonraki görüntü (ya da sonra yapıştıracağın) sonrası olur">${ic("columns")}Öncesi/sonrası yap</button>`;
+  }
+  const thumbs = pair
+    ? `<div class="thumbs pair">${thumbHtml(en,0,'Öncesi')}<div class="arrow-s">→</div>${thumbHtml(en,1,'Sonrası')}</div>`
+    : `<div class="thumbs">${thumbHtml(en,0,'Saat')}</div>`;
+  const EC = entryColors(en);
+  return `<div class="card${selectedId===en.id?' sel':''}${pending?' pending':''}${nextUnnamedId===en.id?' next-unnamed':''}" data-entry="${escapeAttr(en.id)}" style="border-left:4px solid ${EC.bar}">
+    <div class="card-top">${manualFor===en.id
+        ? `<input class="lbl" autocomplete="off" data-act="lblinput" placeholder="Başlığı yaz, Enter" value="${escapeAttr(en.label)}">
+           <span class="famdots" title="Renk ailesi">${FAM_ORDER.map(f=> `<button type="button" class="famdot${f===manualFam ? ' on' : ''}" data-fam="${f}" title="${escapeAttr(FAMILIES[f].name)}" style="--c:${FAMILIES[f].tones[0]}"></button>`).join('')}</span>`
+        : `<button type="button" class="lblbtn" data-act="lblpick" title="Başlık seç"><span class="fdot" style="background:${EC.bar}"></span><span class="t${en.label ? '' : ' empty'}">${escapeHtml(en.label || (nextUnnamedId===en.id ? 'Başlık seç · sıradaki isim buraya' : 'Başlık seç'))}</span><span class="caret">▾</span></button>
+           <button type="button" class="penbtn" data-act="lblmanual" title="Listede olmayan bir başlığı elle yaz">${ic("pen")}</button>`}
+      ${moveBtns(en)}<button class="iconx" type="button" data-act="del" title="Sil">${ic('x')}</button></div>
+    ${thumbs}
+    <div class="card-btns">${btns}</div>
+    ${en.noteOpen ? `<textarea data-act="note-text" placeholder="Not yaz — Excel'de görüntünün yanında (öncesi/sonrası'nda altında) görünür">${escapeHtml(en.note)}</textarea>${noteBarHtml(en)}` : ''}
+  </div>`;
+}
+(function wireList(){
+  const list = $('#entryList');
+  const ctx = el=>{ const c = el.closest('.card'); return c ? findEntry(c.dataset.entry) : null; };
+  list.addEventListener('mousedown', e=>{ if(e.target.closest('.famdot') || e.target.closest('.note-chip')) e.preventDefault(); });   // yazı kutusundan odak kaçmasın
+  list.addEventListener('click', e=>{
+    const fd = e.target.closest('.famdot');
+    if(fd){
+      manualFam = fd.dataset.fam; manualFamChosen = true;
+      fd.parentElement.querySelectorAll('.famdot').forEach(b=> b.classList.toggle('on', b===fd));
+      return;
+    }
+    const nc = e.target.closest('.note-chip');
+    if(nc){
+      const en = ctx(nc); const n = notesArr().find(x=> x.id===nc.dataset.note);
+      if(en && n){
+        const ta = nc.closest('.card').querySelector('textarea');
+        const cur = String(en.note||'').trim();
+        en.note = cur ? cur + '\n' + n.text : n.text;
+        if(ta){ ta.value = en.note; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        n.uses = (n.uses||0) + 1; n.lastAt = Date.now();
+        refreshPreviewSoon(); saveState();
+      }
+      return;
+    }
+    const lb = e.target.closest('[data-act=lockgrp]');
+    if(lb){ toggleLockTo(lb.dataset.time); return; }
+    const en = ctx(e.target); if(!en) return;
+    if(e.target.closest('.grp-head')) return;
+    if(selectedId !== en.id){ selectedId = en.id; highlightSelection(); }
+    const b = e.target.closest('button[data-act]'); if(!b) return;
+    const act = b.dataset.act;
+    if(act==='lblpick'){ openPicker(en); return; }
+    if(act==='up' || act==='down'){ moveEntry(en, act==='up' ? -1 : 1); return; }
+    if(act==='lblmanual'){ closePicker(); startManual(en.id); return; }
+    if(act==='pinnote'){
+      const group = noteGroupOf(en.label), cur = String(en.note||'').trim();
+      if(!group){ toast('Önce görüntüye başlık seç.'); return; }
+      if(!cur){ toast('Önce notu yaz, sonra hazır notlara ekle.'); return; }
+      const ex = findNote(group, cur);
+      if(ex && ex.pinned){ ex.pinned = false; toast('Hazır notlardan çıkarıldı.'); }
+      else { rememberNote(group, cur, true); toast(`${group} hazır notlarına eklendi.`); }
+      commit(); return;
+    }
+    if(act==='del') deleteEntry(en);
+    else if(act==='pair') pairEntry(en);
+    else if(act==='cancelpair'){ pendingAfter = null; render(); saveState(); }
+    else if(act==='unpair') unpairEntry(en);
+    else if(act==='swap') swapEntry(en);
+    else if(act==='note'){
+      if(en.noteOpen){
+        if(en.note && en.note.trim() && !confirm('Bu not silinsin mi?')) return;
+        en.noteOpen = false; en.note = ''; commit();
+      } else {
+        en.noteOpen = true; commit();
+        const ta = document.querySelector(`.card[data-entry="${en.id}"] textarea`); if(ta) ta.focus();
+      }
+    }
+  });
+  list.addEventListener('input', e=>{
+    const en = ctx(e.target); if(!en) return;
+    const act = e.target.dataset.act;
+    if(act==='note-text'){ en.note = e.target.value; refreshPreviewSoon(); saveState(); }
+  });
+  list.addEventListener('focusout', e=>{
+    const t = e.target;
+    if(t.dataset && t.dataset.act==='note-text'){
+      const en = ctx(t);
+      if(en && en.label && String(en.note||'').trim()){ rememberNote(noteGroupOf(en.label), en.note); saveState(); }
+      return;
+    }
+    if(t.dataset && t.dataset.act==='lblinput'){ finishManual(t, true); return; }
+    if(t.dataset && t.dataset.act==='grouptime'){
+      if(t.value !== t.dataset.orig){ const o = t.dataset.orig; t.dataset.orig = t.value; commitGroupTime(o, t.value); }
+      return;
+    }
+    if(!t.dataset || t.dataset.act!=='time') return;
+    if(t.value === t.dataset.orig) return;
+    const en = ctx(t); if(!en) return;
+    t.dataset.orig = t.value;
+    commitTime(en, +t.dataset.idx, t.value);
+  });
+  list.addEventListener('keydown', e=>{
+    if(e.target.dataset && e.target.dataset.act==='lblinput'){
+      if(e.key==='Enter'){ e.preventDefault(); finishManual(e.target, true); return; }
+      if(e.key==='Escape'){ e.preventDefault(); finishManual(e.target, false); return; }
+    }
+    if(e.key==='Enter' && e.target.dataset && (e.target.dataset.act==='time' || e.target.dataset.act==='grouptime')){ e.preventDefault(); e.target.blur(); }
+  });
+})();
+let pvTimer = null;
+function refreshPreviewSoon(){ clearTimeout(pvTimer); pvTimer = setTimeout(()=>{ const sh = sheetsList(); renderPreview(sh, activeSheet(sh)); }, 250); }
+
+// 1.3.0: seçili saatin beklenen başlıkları — tıklayınca yalnız bu saat için aktif / pasif
+function hourBandHtml(s){
+  const first = isFirstKey(s.key);
+  const act = new Set(hourChecklist(s.key, first).map(normLbl));
+  const used = usedLabels(s);
+  const changed = !!(state.hourChk || {})[s.key];
+  const chips = labelDefs().map(d=>{
+    const n = normLbl(d.name), on = act.has(n), done = used.has(n), dflt = !!(first ? d.first : d.other);
+    const cls = 'hb-chip' + (done ? ' done' : '') + (on ? '' : ' off') + (on!==dflt ? ' chg' : '');
+    const tip = (on ? 'Bu saatte bekleniyor' : 'Bu saatte beklenmiyor') + (done ? ' · eklendi' : '') + (on!==dflt ? ' · varsayılandan farklı' : '')
+      + '\nTıkla: ' + (on ? 'bu saatte bekleme' : 'bu saatte de beklensin');
+    return `<button type="button" class="${cls}" data-hk="${escapeAttr(d.name)}" title="${escapeAttr(tip)}">${done ? '✓ ' : ''}${escapeHtml(d.name)}</button>`;
+  }).join('');
+  return `<div class="hourband"><span class="hb-h"><b>${escapeHtml(s.name)}</b> beklenenler</span>${chips}`
+    + `${changed ? `<button type="button" class="hb-reset" data-hkreset="1" title="Bu saatin listesini Ayarlar'daki varsayılana döndür">Varsayılana dön</button>` : ''}</div>`;
+}
+function colLetter(i){ let s = '', n = i+1; while(n>0){ const m = (n-1)%26; s = String.fromCharCode(65+m) + s; n = Math.floor((n-1)/26); } return s; }
+function renderPreview(sheets, s){
+  const bar = $('#pvBar'), host = $('#preview');
+  bar.innerHTML = '<div class="tabs">' + sheets.map(x=> `<button class="sheettab${s && x.key===s.key ? ' on':''}" type="button" data-key="${escapeAttr(x.key)}">${escapeHtml(x.name)}<span class="n">${x.entries.length}</span>${remainingFor(x.key).length ? '<i class="tabdot" title="Bu saatte eksik başlık var"></i>' : ''}</button>`).join('') + '</div>'
+    + `<div class="spacer"></div><label>Görüntü genişliği <select id="colsSel">${IMG_COL_OPTIONS.map(n=> `<option value="${n}">${n} sütun</option>`).join('')}</select></label><label>Görünüm <select id="zoomSel"><option value="fit">Sığdır</option><option value="75">%75</option><option value="100">%100</option></select></label>`;
+  if(s) bar.insertAdjacentHTML('beforeend', hourBandHtml(s));
+  bar.querySelector('#zoomSel').value = zoom;
+  bar.querySelector('#colsSel').value = String(IMG_COLS());
+  if(!s){
+    host.innerHTML = `<div class="pv-empty"><b>Excel görünümü burada oluşacak</b>Görüntü ekledikçe her saat ayrı bir sayfa (sekme) olarak, görüntüler alt alta dizilir.</div>`;
+    return;
+  }
+  const layout = computeSheetLayout(s, refScale());
+  const rects = layout.rects;
+  // Bu saatte henüz eklenmemiş başlıklar için kesik çizgili yer tutucular (Excel'e yazılmaz).
+  const ghosts = [];
+  const rem = remainingFor(s.key);
+  let totalRows = layout.totalRows;
+  if(rem.length){
+    const IC = IMG_COLS();
+    const sizes = rects.filter(rc=> rc.kind==='ibox' && rc.cs===IC && rc.im && rc.c===TIME_COLS).map(rc=> rc.rs);
+    const gRows = Math.min(14, sizes.length ? Math.round(sizes.reduce((a,b)=>a+b,0)/sizes.length) : 12);
+    const isTarget = s.key===pasteKey();
+    const lastT = s.entries.length ? (s.entries[s.entries.length-1].items[0].time||'') : '';
+    const sameBlock = isTarget && lastT===pasteTime();
+    const g0 = sameBlock ? totalRows : totalRows + 1;  // aynı saat → boşluksuz devam; yeni saat → önce saat şeridi
+    if(!sameBlock) ghosts.push({ r: totalRows, rs:1, c:0, cs:TOTAL_COLS(), strip:true, text: isTarget ? `${pasteTime()}   ·   yeni blok` : 'Bu saatte eksik kalanlar' });
+    let r = g0;
+    if(isTarget){ ghosts.push({ r, rs:3, c:TIME_COLS, cs:IC, text:'Sonraki görüntü buraya eklenir', next:true }); r += 3; }
+    rem.forEach(l=>{ ghosts.push({ r, rs:gRows, c:TIME_COLS, cs:IC, text:'Eksik: ' + l }); r += gRows; });
+    ghosts.push({ r:g0, rs:r-g0, c:0, cs:TIME_COLS, time:true, text: isTarget ? pasteTime() : 'eksik' });
+    totalRows = r + 1;
+  }
+  const TC = TOTAL_COLS(), W = TC*COL_PX, H = totalRows*ROW_PX;
+  const pctX = v => (v / W * 100) + '%', pctY = v => (v / H * 100) + '%';
+  const widthStyle = zoom==='fit' ? 'width:100%' : `width:${Math.round(W * (+zoom)/100)}px`;
+  let cells = '', imgs = '';
+  const fz = pt=> `max(6px, ${(pt * 1.333 / W * 100).toFixed(3)}cqw)`;
+  const css = st=>{
+    st = st || {}; const o = [];
+    if(st.fill) o.push(`background:${st.fill}`);
+    if(st.ink) o.push(`color:${st.ink}`);
+    o.push(`font-size:${fz(st.size || 11)}`, `font-weight:${st.bold ? 700 : 400}`);
+    if(st.align==='center') o.push('justify-content:center'); else if(st.align==='right') o.push('justify-content:flex-end');
+    if(st.valign==='top') o.push('align-items:flex-start');
+    if(st.indent) o.push(`padding-left:${(st.indent*7/W*100).toFixed(3)}cqw`);
+    if(st.wrap) o.push('white-space:pre-wrap', 'line-height:1.3', `padding:${(4/W*100).toFixed(3)}cqw ${(6/W*100).toFixed(3)}cqw`);
+    const bwid = st.bw==='medium' ? 2 : 1;
+    if(st.border) o.push(`box-shadow:inset 0 0 0 ${bwid}px ${st.border}`);
+    if(st.bl) o.push(`border-left:3px solid ${st.bl}`);
+    if(st.bb) o.push(`border-bottom:1px solid ${st.bb}`);
+    if(st.bt) o.push(`border-top:1px solid ${st.bt}`);
+    return o.join(';');
+  };
+  rects.forEach(rc=>{
+    const pos = `left:${pctX(rc.c*COL_PX)};top:${pctY(rc.r*ROW_PX)};width:${pctX(rc.cs*COL_PX)};height:${pctY(rc.rs*ROW_PX)}`;
+    const idAttr = rc.id ? ` data-entry="${escapeAttr(rc.id)}"` : '';
+    const style = `${pos};${css(rc.st)}`;
+    if(rc.kind==='ibox'){
+      cells += `<div class="xc ibox${rc.im ? '' : ' wait'}" style="${style}"${idAttr}>${rc.im ? '' : 'Sonrası bekleniyor'}</div>`;
+      if(rc.im){
+        const x = rc.c*COL_PX + (rc.cs*COL_PX - rc.fit.w)/2, y = rc.r*ROW_PX + (rc.rs*ROW_PX - rc.fit.h)/2;
+        imgs += `<img class="xi" src="${imgUrls.get(rc.im.id)||''}" alt="" style="left:${pctX(x)};top:${pctY(y)};width:${pctX(rc.fit.w)};height:${pctY(rc.fit.h)}">`;
+      }
+    } else if(rc.kind==='timecol'){
+      cells += `<div class="xc timecol" style="${style}"><span>${escapeHtml(rc.text)}</span></div>`;
+    } else if(rc.kind==='note'){
+      cells += `<div class="xc note" style="${style}"${idAttr} title="${escapeAttr(rc.text)}"><span><b>Not:</b> ${escapeHtml(rc.text)}</span></div>`;
+    } else {
+      cells += `<div class="xc ${rc.kind}" style="${style}"${idAttr} title="${escapeAttr(rc.text)}">${escapeHtml(rc.text)}</div>`;
+    }
+  });
+  ghosts.forEach(g=>{
+    const pos = `left:${pctX(g.c*COL_PX)};top:${pctY(g.r*ROW_PX)};width:${pctX(g.cs*COL_PX)};height:${pctY(g.rs*ROW_PX)}`;
+    cells += g.strip
+      ? `<div class="xc ghost gstrip" style="${pos}">${escapeHtml(g.text)}</div>`
+      : g.time
+      ? `<div class="xc ghost gtime" style="${pos}"><span>${escapeHtml(g.text)}</span></div>`
+      : `<div class="xc ghost${g.next ? ' next' : ''}" style="${pos}" title="Önizleme — Excel'e yazılmaz">${escapeHtml(g.text)}</div>`;
+  });
+  let sel = '';
+  if(selectedId){
+    const mine = rects.filter(rc=> rc.id===selectedId);
+    if(mine.length){
+      const r0 = Math.min(...mine.map(m=>m.r)), r1 = Math.max(...mine.map(m=>m.r+m.rs));
+      sel = `<div class="xsel" id="xsel" style="left:0;top:${pctY(r0*ROW_PX)};width:100%;height:${pctY((r1-r0)*ROW_PX)}"></div>`;
+    }
+  }
+  // Sıradaki isimsiz görüntü (kalan düğmelerinden tıklanan isim buna verilir)
+  const nu = nextUnnamed(s);
+  if(nu && nu.id!==selectedId){
+    const mine = rects.filter(rc=> rc.id===nu.id && rc.kind==='ibox');
+    if(mine.length){
+      const m = mine[0];
+      sel += `<div class="xnext" style="left:${pctX(m.c*COL_PX)};top:${pctY(m.r*ROW_PX)};width:${pctX(m.cs*COL_PX)};height:${pctY(m.rs*ROW_PX)}"></div>`;
+    }
+  }
+  const nums = Array.from({length:totalRows}, (_,i)=> `<span>${i+1}</span>`).join('');
+  host.innerHTML = `<div class="sheetwrap"><div class="xl" style="${zoom==='fit' ? '' : 'width:max-content'}">
+      <div class="xl-corner"></div>
+      <div class="xl-grid" style="${widthStyle};aspect-ratio:${W}/${H};--rows:${totalRows};--cols:${TC}">
+        <div class="xl-colhead">${Array.from({length:TC}, (_,i)=> `<span>${colLetter(i)}</span>`).join('')}</div>
+        <div class="xl-rownum">${nums}</div>
+        ${cells}${imgs}${sel}
+      </div></div></div>`;
+}
+$('#pvBar').addEventListener('click', e=>{
+  const hk = e.target.closest('[data-hk]');
+  if(hk){ const sh = activeSheet(); if(sh) toggleHourLabel(sh.key, hk.dataset.hk); return; }
+  if(e.target.closest('[data-hkreset]')){ const sh = activeSheet(); if(sh) resetHourLabels(sh.key); return; }
+  const t = e.target.closest('.sheettab'); if(!t) return;
+  state.activeKey = t.dataset.key; selectedId = null; render(); saveState();
+});
+$('#pvBar').addEventListener('change', e=>{
+  if(e.target.id==='zoomSel'){ zoom = e.target.value; render(); }
+  if(e.target.id==='colsSel'){ state.imgCols = +e.target.value; commit(); toast(`Görüntü genişliği ${state.imgCols} sütun.`); }
+});
+$('#preview').addEventListener('click', e=>{
+  const c = e.target.closest('[data-entry]'); if(!c) return;
+  selectedId = c.dataset.entry; highlightSelection(true);
+});
+function highlightSelection(scrollList){
+  document.querySelectorAll('.card').forEach(c=> c.classList.toggle('sel', c.dataset.entry===selectedId));
+  const sh = sheetsList(); renderPreview(sh, activeSheet(sh));
+  if(scrollList){ const c = document.querySelector(`.card[data-entry="${selectedId}"]`); if(c) c.scrollIntoView({behavior:'smooth', block:'nearest'}); }
+}
+function revealSelected(){
+  requestAnimationFrame(()=>{
+    const c = document.querySelector(`.card[data-entry="${selectedId}"]`); if(c) c.scrollIntoView({behavior:'smooth', block:'nearest'});
+    const x = $('#xsel'); if(x) x.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+}
+window.addEventListener('keydown', e=>{
+  const tag = (e.target.tagName||'').toLowerCase();
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z' && tag!=='input' && tag!=='textarea'){ e.preventDefault(); performUndo(); }
+});
+$('#undoBtn').addEventListener('click', performUndo);
+
+/* ---------------- Kalıcı kayıt: IndexedDB ----------------
+   Durum (görüntüsüz, küçük) ve her görüntü ayrı kayıtlarda tutulur; dosyayı kapatıp açsan da çalışma yerinde durur. */
+const DB_NAME = 'trb_rapor_araci_v2', DB_VERSION = 1;
+let dbPromise = null;
+function idbOpen(){
+  if(dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject)=>{
+    if(!('indexedDB' in window)){ reject(new Error('Bu tarayıcı IndexedDB desteklemiyor')); return; }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      ['state','images','records','recimages'].forEach(n=>{ if(!db.objectStoreNames.contains(n)) db.createObjectStore(n); });
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+  return dbPromise;
+}
+function idbReq(store, mode, fn){
+  return idbOpen().then(db=> new Promise((resolve, reject)=>{
+    const tx = db.transaction(store, mode); const r = fn(tx.objectStore(store));
+    tx.oncomplete = ()=> resolve(r && 'result' in r ? r.result : true);
+    tx.onerror = ()=> reject(tx.error);
+  }));
+}
+const idbPut = (s,k,v)=> idbReq(s,'readwrite', st=> st.put(v,k));
+const idbGet = (s,k)=> idbReq(s,'readonly', st=> st.get(k));
+const idbDel = (s,k)=> idbReq(s,'readwrite', st=> st.delete(k)).catch(()=>{});
+const idbAll = s=> idbReq(s,'readonly', st=> st.getAll()).then(r=> r||[]);
+const idbKeys = s=> idbReq(s,'readonly', st=> st.getAllKeys()).then(r=> r||[]);
+const idbClear = s=> idbReq(s,'readwrite', st=> st.clear());
+
+function hourChkCopy(){ return JSON.parse(JSON.stringify(state.hourChk || {})); }
+function lightState(){ return { entries: state.entries, activeKey: state.activeKey, seq: state.seq, imgCols: state.imgCols, lock: state.lock, labels: state.labels, labelsV: state.labelsV, shiftId: state.shiftId, roundMin: state.roundMin, round: state.round, notes: state.notes, hourChk: state.hourChk || {}, pendingAfter }; }
+let saveTimer = null;
+function writeState(){
+  saveTimer = null;
+  if(!tabOwner) return Promise.resolve();
+  return idbPut('state','main', JSON.parse(JSON.stringify(lightState()))).catch(e=>{ console.warn(e); toast('⚠ Çalışma kaydedilemedi.'); });
+}
+function saveState(){
+  if(!tabOwner) return;
+  scheduleAutoSave();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeState, 300);
+}
+function flushState(){ if(saveTimer){ clearTimeout(saveTimer); writeState(); } }
+function saveImage(id, url){
+  if(!tabOwner) return Promise.resolve();
+  return idbPut('images', id, url).catch(e=>{ console.warn(e); toast('⚠ Görüntü tarayıcı hafızasına kaydedilemedi (yer dolu olabilir).'); });
+}
+// Hiçbir girdinin (ve geri alma geçmişinin) kullanmadığı görüntüleri temizler.
+function gcImages(){
+  const used = new Set();
+  const mark = list=> list.forEach(en=> en.items.forEach(im=> used.add(im.id)));
+  mark(state.entries); undoStack.forEach(u=> mark(u.entries));
+  idbKeys('images').then(keys=> keys.forEach(k=>{ if(!used.has(k)){ idbDel('images', k); imgUrls.delete(k); } })).catch(()=>{});
+}
+async function updateStorageInfo(){
+  const el = $('#storageInfo');
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      const est = await navigator.storage.estimate();
+      const mb = (est.usage||0)/1024/1024;
+      el.textContent = `Depolama ${mb<1000 ? mb.toFixed(1)+' MB' : (mb/1024).toFixed(2)+' GB'}`;
+    }
+  }catch(e){ el.textContent = ''; }
+}
+
+/* ---------------- Kayıt geçmişi (otomatik + manuel) ---------------- */
+const REC_FINAL_MAX = 30, REC_AUTO_MAX = 10, REC_MANUAL_MAX = 30, REC_AUTO_DELAY = 5000, REC_AUTO_WINDOW = 30*60*1000;
+let lastRecHash = null, recAutoTimer = null, recQueue = Promise.resolve();
+const hashCache = new Map();
+function recEnqueue(fn){ const p = recQueue.then(fn); recQueue = p.catch(()=>{}); return p; }
+function strHash(s){
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9 ^ s.length;
+  for(let i=0;i<s.length;i++){ const c = s.charCodeAt(i); h1 ^= c; h1 = Math.imul(h1, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); h2 ^= h2 >>> 13; }
+  return s.length.toString(36) + '_' + (h1>>>0).toString(36) + (h2>>>0).toString(36);
+}
+function hashOfImg(id){
+  const url = imgUrls.get(id) || '';
+  const c = hashCache.get(id); if(c && c.url===url) return c.h;
+  const h = strHash(url); hashCache.set(id, {url, h}); return h;
+}
+function snapshotState(){
+  const imgs = {}; let imgCount = 0, noteCount = 0;
+  const entries = JSON.parse(JSON.stringify(state.entries));
+  entries.forEach(en=>{
+    en.items.forEach(im=>{ const url = imgUrls.get(im.id); if(url){ const h = hashOfImg(im.id); im.imgRef = h; imgs[h] = url; imgCount++; } });
+    if(en.note && en.note.trim()) noteCount++;
+  });
+  const sheets = sheetsList();
+  return {
+    entries, imgs, seq: state.seq, activeKey: state.activeKey, hourChk: hourChkCopy(),
+    hash: JSON.stringify(state.entries) + (Object.keys(state.hourChk || {}).length ? JSON.stringify(state.hourChk) : ''),
+    hasData: state.entries.length > 0,
+    summary: { sheets: sheets.length, images: imgCount, notes: noteCount,
+               first: sheets[0] ? sheets[0].name : '', last: sheets.length ? sheets[sheets.length-1].name : '',
+               dateISO: sheets[0] ? sheets[0].date : '' },
+  };
+}
+const recRefs = rec=> (rec.entries||[]).flatMap(en=> en.items.map(im=> im.imgRef).filter(Boolean));
+async function recTrimAndGc(list){
+  let a = 0, m = 0, f = 0; const keep = [], drop = [];
+  list.slice().sort((x,y)=> new Date(y.savedAt) - new Date(x.savedAt)).forEach(r=>{
+    if(r.type==='final'){ f++; (f<=REC_FINAL_MAX ? keep : drop).push(r); }
+    else if(r.type==='auto'){ a++; (a<=REC_AUTO_MAX ? keep : drop).push(r); } else { m++; (m<=REC_MANUAL_MAX ? keep : drop).push(r); }
+  });
+  await Promise.all(drop.map(r=> idbDel('records', r.id)));
+  const used = new Set(); keep.forEach(r=> recRefs(r).forEach(h=> used.add(h)));
+  const keys = await idbKeys('recimages');
+  await Promise.all(keys.filter(k=> !used.has(k)).map(k=> idbDel('recimages', k)));
+}
+function addRecord(type, snap, label){
+  return recEnqueue(async ()=>{
+    const nowIso = new Date().toISOString();
+    let list = await idbAll('records');
+    let target = null;
+    if(type==='auto'){
+      const last = list.filter(r=> r.type==='auto' && (r.shiftId||null)===(state.shiftId||null)).sort((a,b)=> new Date(b.createdAt)-new Date(a.createdAt))[0];
+      if(last && Date.now() - new Date(last.createdAt).getTime() < REC_AUTO_WINDOW) target = last;
+    }
+    const have = new Set(await idbKeys('recimages'));
+    for(const [h, url] of Object.entries(snap.imgs)){ if(!have.has(h)) await idbPut('recimages', h, url); }
+    const rec = { id: target ? target.id : newId('r'), type, label: label||'', createdAt: target ? target.createdAt : nowIso, savedAt: nowIso,
+                  hash: snap.hash, entries: snap.entries, seq: snap.seq, activeKey: snap.activeKey, hourChk: snap.hourChk, summary: snap.summary, shiftId: state.shiftId };
+    await idbPut('records', rec.id, rec);
+    list = list.filter(r=> r.id!==rec.id); list.push(rec);
+    await recTrimAndGc(list);
+    return rec;
+  });
+}
+function recordBelongsToShift(r, sid, keys){
+  if(sid && r.shiftId && r.shiftId===sid) return true;
+  if(r.shiftId && sid && r.shiftId!==sid) return false;          // başka bir vardiyanın kaydı
+  return (r.entries||[]).some(en=> en && en.items && en.items[0] && keys.has(en.date + '|' + pad2(hourOf(en.items[0].time))));
+}
+function finalizeShift(label){
+  const snap = snapshotState();
+  const keys = new Set(sheetsList().map(x=> x.key));
+  const sid = state.shiftId;
+  return recEnqueue(async ()=>{
+    const have = new Set(await idbKeys('recimages'));
+    for(const [h, url] of Object.entries(snap.imgs)){ if(!have.has(h)) await idbPut('recimages', h, url); }
+    let list = await idbAll('records');
+    const drop = list.filter(r=> recordBelongsToShift(r, sid, keys));
+    const now = new Date().toISOString();
+    const rec = { id: newId('r'), type:'final', label: label||'', createdAt: now, savedAt: now, completedAt: now, shiftId: sid,
+                  hash: snap.hash, entries: snap.entries, seq: snap.seq, activeKey: snap.activeKey, hourChk: snap.hourChk, summary: snap.summary };
+    await idbPut('records', rec.id, rec);                         // önce yeni kayıt yazılır, sonra eskiler silinir
+    await Promise.all(drop.map(r=> idbDel('records', r.id)));
+    list = list.filter(r=> !drop.includes(r)); list.push(rec);
+    await recTrimAndGc(list);
+    return { rec, removed: drop.filter(r=> r.type!=='final').length };
+  });
+}
+function setAutoInfo(t){ $('#autoSaveInfo').textContent = t; }
+function scheduleAutoSave(){ clearTimeout(recAutoTimer); recAutoTimer = setTimeout(()=>{ recAutoTimer = null; autoSaveNow(); }, REC_AUTO_DELAY); }
+async function autoSaveNow(){
+  clearTimeout(recAutoTimer); recAutoTimer = null;
+  if(!tabOwner) return;
+  try{
+    const snap = snapshotState();
+    if(!snap.hasData || snap.hash===lastRecHash) return;
+    await addRecord('auto', snap);
+    lastRecHash = snap.hash;
+    setAutoInfo('✓ Otomatik kaydedildi ' + new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}));
+    if(recPanelOpen()) renderRecords();
+    updateStorageInfo();
+  }catch(e){ console.warn(e); setAutoInfo('⚠ Otomatik kayıt başarısız'); }
+}
+async function manualRecord(label){
+  const snap = snapshotState();
+  const rec = await addRecord('manual', snap, label);
+  lastRecHash = snap.hash;
+  if(recPanelOpen()) renderRecords();
+  updateStorageInfo();
+  return rec;
+}
+window.addEventListener('pagehide', ()=>{ flushState(); if(recAutoTimer) autoSaveNow(); });
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden'){ flushState(); if(recAutoTimer) autoSaveNow(); } });
+
+const recSidebar = $('#recSidebar'), recOverlay = $('#recOverlay');
+function recPanelOpen(){ return recSidebar.classList.contains('open'); }
+function openRecPanel(){ renderRecords(); recSidebar.classList.add('open'); recOverlay.classList.add('open'); }
+function closeRecPanel(){ recSidebar.classList.remove('open'); recOverlay.classList.remove('open'); }
+async function renderRecords(){
+  const box = $('#recList');
+  let list;
+  try{ list = (await recEnqueue(()=> idbAll('records'))).sort((a,b)=> new Date(b.savedAt)-new Date(a.savedAt)); }
+  catch(e){ box.innerHTML = '<div class="side-empty">Kayıtlar okunamadı.</div>'; return; }
+  if(!list.length){ box.innerHTML = '<div class="side-empty">Henüz kayıt yok. Görüntü eklediğinde otomatik kayıt başlar.</div>'; return; }
+  box.innerHTML = list.map(r=>{
+    const when = new Date(r.savedAt).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    const s = r.summary || {};
+    const range = s.first ? (s.first===s.last ? s.first : `${s.first} → ${s.last}`) : '';
+    return `<div class="recitem${r.type==='final' ? ' final' : ''}">
+      <div class="recitem-top"><span class="recitem-date">${escapeHtml(when)}</span><span class="rec-badge ${r.type==='final'?'final':r.type==='auto'?'auto':'manual'}">${r.type==='final'?'✓ Tamamlandı':r.type==='auto'?'Otomatik':'Manuel'}</span></div>
+      ${r.label ? `<div class="recitem-label">${escapeHtml(r.label)}</div>` : ''}
+      <div class="recitem-sum">${escapeHtml((s.dateISO ? fmtTR(s.dateISO)+' · ' : '') + range)}<br>${s.sheets||0} sayfa · ${s.images||0} görüntü · ${s.notes||0} not</div>
+      <div class="recitem-btns"><button class="btn small" data-recload="${escapeAttr(r.id)}" type="button">${ic("load")}Yükle</button><button class="btn small danger" data-recdel="${escapeAttr(r.id)}" type="button">${ic("trash")}Sil</button></div>
+    </div>`;
+  }).join('');
+}
+async function restoreRecord(id){
+  let rec;
+  try{ rec = await recEnqueue(()=> idbGet('records', id)); }catch(e){ toast('⚠ Kayıt okunamadı: ' + e.message); return; }
+  if(!rec){ toast('Kayıt bulunamadı.'); renderRecords(); return; }
+  const cur = snapshotState();
+  if(cur.hasData && !confirm('Şu anki çalışman bu kayıtla değiştirilecek.\n(Mevcut çalışman önce "Geri yüklemeden önce" adıyla yedeklenir.)\n\nDevam edilsin mi?')) return;
+  const entries = JSON.parse(JSON.stringify(rec.entries||[]));
+  const urls = new Map(); let missing = 0;
+  try{
+    await Promise.all(entries.flatMap(en=> en.items.map(im=>{
+      const ref = im.imgRef; delete im.imgRef;
+      if(!ref){ missing++; return null; }
+      return recEnqueue(()=> idbGet('recimages', ref)).then(u=>{ if(u) urls.set(im.id, u); else missing++; });
+    })));
+  }catch(e){ toast('⚠ Kayıt yüklenemedi: ' + e.message); return; }
+  if(cur.hasData && cur.hash !== rec.hash){
+    try{ await manualRecord('Geri yüklemeden önce'); }
+    catch(e){ if(!confirm('Mevcut çalışma yedeklenemedi (' + e.message + ').\nYine de devam edilsin mi?')) return; }
+  }
+  clearTimeout(recAutoTimer); recAutoTimer = null;
+  imgUrls.clear(); urls.forEach((u,k)=> imgUrls.set(k,u));
+  state = { entries: cleanEntries(entries), activeKey: rec.activeKey || null, seq: rec.seq || (entries.length+1), imgCols: state.imgCols, lock: state.lock, labels: state.labels, labelsV: state.labelsV, shiftId: rec.shiftId || newId('v'), roundMin: state.roundMin, round: null, notes: state.notes, hourChk: rec.hourChk && typeof rec.hourChk==='object' ? rec.hourChk : {} };
+  syncLabelsFromEntries();
+  undoStack = []; $('#undoBtn').disabled = true; pendingAfter = null; selectedId = null;
+  try{ await idbClear('images'); await Promise.all(Array.from(imgUrls.entries()).map(([k,u])=> saveImage(k,u))); }catch(e){ console.warn(e); }
+  lastRecHash = rec.hash;
+  commit(); updateStorageInfo(); closeRecPanel();
+  toast(missing ? `Kayıt yüklendi (${missing} görüntü bulunamadı).` : 'Kayıt yüklendi — ' + new Date(rec.savedAt).toLocaleString('tr-TR'));
+}
+async function deleteRecord(id){
+  if(!confirm('Seçili kayıt kalıcı olarak silinecek. Emin misin?')) return;
+  try{
+    await recEnqueue(async ()=>{ await idbDel('records', id); await recTrimAndGc(await idbAll('records')); });
+    toast('Kayıt silindi.'); renderRecords(); updateStorageInfo();
+  }catch(e){ toast('⚠ Kayıt silinemedi: ' + e.message); }
+}
+$('#recordsBtn').addEventListener('click', openRecPanel);
+$('#recClose').addEventListener('click', closeRecPanel);
+recOverlay.addEventListener('click', closeRecPanel);
+$('#recManualBtn').addEventListener('click', async ()=>{ try{ await manualRecord(); toast('Manuel kayıt alındı.'); }catch(e){ toast('⚠ Kayıt alınamadı: ' + e.message); } });
+$('#recList').addEventListener('click', e=>{
+  const l = e.target.closest('[data-recload]'); if(l){ restoreRecord(l.dataset.recload); return; }
+  const d = e.target.closest('[data-recdel]'); if(d) deleteRecord(d.dataset.recdel);
+});
+// 💾 Kaydet: yalnızca tarayıcıya kaydeder (otomatik kayıt olmazsa diye elle güvence). Excel için ayrı düğme var.
+$('#saveNowBtn').addEventListener('click', async ()=>{
+  const btn = $('#saveNowBtn'); btn.disabled = true;
+  try{
+    clearTimeout(saveTimer);
+    await idbPut('state','main', JSON.parse(JSON.stringify(lightState())));
+    await Promise.all(Array.from(imgUrls.entries()).map(([k,u])=> saveImage(k,u)));
+    await manualRecord();
+    toast('Kaydedildi — tarayıcıyı kapatıp açsan da burada olacak.');
+  }catch(e){ toast('⚠ Kaydedilemedi: ' + e.message); }
+  finally{ btn.disabled = false; }
+});
+$('#resetAllBtn').addEventListener('click', async ()=>{
+  if(!confirm('Tüm görüntüler ve notlar silinecek. (Kayıt geçmişi korunur; 🕘 Kayıtlar\'dan geri yükleyebilirsin.) Emin misin?')) return;
+  await autoSaveNow();
+  try{ await idbDel('state','main'); await idbClear('images'); }catch(e){}
+  imgUrls.clear(); undoStack = []; $('#undoBtn').disabled = true; pendingAfter = null; selectedId = null;
+  state = { entries: [], activeKey: null, seq: 1, imgCols: state.imgCols, lock: { on:false, time:'' }, labels: state.labels, labelsV: state.labelsV, roundMin: state.roundMin, round: null, notes: state.notes, hourChk: {} };
+  commit(); updateStorageInfo();
+  toast('Oturum sıfırlandı.');
+});
+
+// Eski kayıtlarda yanlış yazılmış "Roedeo" başlıklarını "Rodeo" olarak düzeltir.
+function fixLabel(l){ return typeof l==='string' ? l.replace(/Roedeo/g, 'Rodeo').replace(/roedeo/g, 'rodeo') : l; }
+function cleanEntries(entries){
+  (entries||[]).forEach(en=>{ en.label = fixLabel(en.label); });
+  return (entries||[])
+    .map(en=> ({ ...en, items: (en.items||[]).filter(im=> imgUrls.has(im.id) && im.w && im.h) }))
+    .filter(en=> en.items.length);
+}
+async function bootstrap(){
+  try{
+    const saved = await idbGet('state','main');
+    if(saved && Array.isArray(saved.entries)){
+      await Promise.all(saved.entries.flatMap(en=> (en.items||[]).map(im=>
+        idbGet('images', im.id).then(u=>{ if(u) imgUrls.set(im.id, u); }).catch(()=>{}))));
+      state = { entries: cleanEntries(saved.entries), activeKey: saved.activeKey || null, seq: saved.seq || 1, imgCols: saved.imgCols || IMG_COLS_DEFAULT, lock: saved.lock || { on:false, time:'' }, labels: Array.isArray(saved.labels) && saved.labels.length ? saved.labels : null, labelsV: saved.labelsV || 1 , shiftId: saved.shiftId || null, roundMin: ROUND_OPTIONS.includes(saved.roundMin) ? saved.roundMin : 1, round: saved.round || null, notes: Array.isArray(saved.notes) ? saved.notes : [], hourChk: saved.hourChk && typeof saved.hourChk==='object' ? saved.hourChk : {} };
+      syncLabelsFromEntries();
+      const pa = saved.pendingAfter && state.entries.find(x=> x.id===saved.pendingAfter);
+      pendingAfter = pa && pa.items.length===1 ? pa.id : null;
+    }
+  }catch(e){ console.warn('Kayıt okunamadı, boş başlanıyor:', e); }
+  try{
+    const recs = await idbAll('records');
+    if(recs.length){ recs.sort((a,b)=> new Date(b.savedAt)-new Date(a.savedAt)); if(snapshotState().hash===recs[0].hash) lastRecHash = recs[0].hash; }
+  }catch(e){}
+  render(); updateStorageInfo();
+  tidyOldRecords().then(n=>{
+    if(n && (n.finals || n.removed)){
+      toast(`Eski kayıtlar toparlandı: ${n.finals} vardiya "✓ Tamamlandı" yapıldı, ${n.removed} ara kayıt silindi.`);
+      if(recPanelOpen()) renderRecords();
+      updateStorageInfo();
+    }
+  }).catch(e=> console.warn('Kayıt toparlama yapılamadı', e));
+}
+
+/* ---------------- Açılışta eski kayıtları toparlama ----------------
+   "Vardiyayı Bitir"in tek kayıt bırakma özelliği gelmeden önce bitirilmiş ya da hiç bitirilmemiş vardiyalar için:
+   1) Eski sürümün "Vardiya sonu" manuel kayıtları "✓ Tamamlandı" sayılır.
+   2) Tamamlanmış bir vardiyaya ait (aynı vardiya kimliği ya da aynı gün+saat) ara kayıtlar silinir.
+   3) Tarihi geçmiş ama hiç tamamlanmamış vardiyalarda en güncel kayıt "✓ Tamamlandı" yapılır, diğerleri silinir.
+   Şu an üzerinde çalışılan vardiyaya hiç dokunulmaz. */
+function recKeySet(r){
+  return new Set((r.entries||[]).filter(en=> en && en.items && en.items[0]).map(en=> en.date + '|' + pad2(hourOf(en.items[0].time))));
+}
+function recLastDate(r){
+  const ds = (r.entries||[]).map(en=> en && en.date).filter(Boolean).sort();
+  return ds.length ? ds[ds.length-1] : ((r.summary && r.summary.dateISO) || String(r.savedAt||'').slice(0,10));
+}
+function recFirstDate(r){
+  const ds = (r.entries||[]).map(en=> en && en.date).filter(Boolean).sort();
+  return ds.length ? ds[0] : ((r.summary && r.summary.dateISO) || String(r.savedAt||'').slice(0,10));
+}
+function tidyOldRecords(){
+  const curKeys = new Set(sheetsList().map(x=> x.key));
+  const curId = state.shiftId;
+  const today = todayISO();
+  return recEnqueue(async ()=>{
+    const list = await idbAll('records');
+    if(!list.length) return { finals:0, removed:0 };
+    const overlap = (a, b)=> { for(const k of a) if(b.has(k)) return true; return false; };
+    const isCurrent = r=> (curId && r.shiftId===curId) || overlap(recKeySet(r), curKeys);
+    const dirty = new Set(), drop = new Set();
+    let finals = 0;
+    // 1) eski "Vardiya sonu" manuel kayıtları
+    list.forEach(r=>{
+      if(r.type==='manual' && /^Vardiya sonu/i.test(r.label||'') && !isCurrent(r)){
+        r.type = 'final'; r.completedAt = r.completedAt || r.savedAt; dirty.add(r); finals++;
+      }
+    });
+    // 2) tamamlanmış vardiyanın ara kayıtları
+    const finalRecs = list.filter(r=> r.type==='final');
+    list.forEach(r=>{
+      if(r.type==='final' || isCurrent(r)) return;
+      const ks = recKeySet(r);
+      const hit = finalRecs.some(f=> (r.shiftId && f.shiftId) ? r.shiftId===f.shiftId
+        : (overlap(ks, recKeySet(f)) || recFirstDate(r)===recFirstDate(f)));   // kimliksiz eski kayıt: aynı saat ya da aynı vardiya günü
+      if(hit) drop.add(r);
+    });
+    // 3) tarihi geçmiş, hiç tamamlanmamış vardiyalar
+    const groups = new Map();
+    list.forEach(r=>{
+      if(r.type==='final' || drop.has(r) || isCurrent(r)) return;
+      if(recLastDate(r) >= today) return;                       // bugünün kayıtları: vardiya sürüyor olabilir
+      const g = r.shiftId ? 'id:' + r.shiftId : 'd:' + recFirstDate(r);
+      if(!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(r);
+    });
+    groups.forEach(g=>{
+      g.sort((a,b)=> new Date(b.savedAt) - new Date(a.savedAt));
+      const best = g[0];
+      const s0 = best.summary || {};
+      const range = s0.first ? (s0.first===s0.last ? s0.first : `${s0.first} → ${s0.last}`) : '';
+      best.type = 'final'; best.completedAt = best.savedAt;
+      best.label = `Vardiya sonu · ${fmtTR(recFirstDate(best))}${range ? ' · ' + range : ''} (açılışta toparlandı)`;
+      dirty.add(best); finals++;
+      g.slice(1).forEach(r=> drop.add(r));
+    });
+    if(!dirty.size && !drop.size) return { finals:0, removed:0 };
+    for(const r of dirty) await idbPut('records', r.id, r);
+    await Promise.all([...drop].map(r=> idbDel('records', r.id)));
+    await recTrimAndGc(list.filter(r=> !drop.has(r)));
+    return { finals, removed: drop.size };
+  });
+}
+
+/* ---------------- ⚙ Başlıklar ayarı ---------------- */
+const lsetSidebar = $('#lsetSidebar'), lsetOverlay = $('#lsetOverlay');
+function renderLabelSettings(){
+  const defs = labelDefs();
+  let n = 0;
+  $('#lsetList').innerHTML = defs.map((d, i)=>{
+    const num = d.custom ? '–' : String(++n);
+    return `<div class="lset-row" data-i="${i}">
+      <span class="lset-ord"><button class="mvbtn" type="button" data-f="up" ${i===0?'disabled':''} title="Rapor sırasında yukarı">↑</button><button class="mvbtn" type="button" data-f="down" ${i===defs.length-1?'disabled':''} title="Rapor sırasında aşağı">↓</button><b title="${d.custom ? 'Elle yazılmış — sıralamaya girmez; ↑ ↓ ile sıraya alabilirsin' : 'Rapor sırası'}">${num}</b></span>
+      <input type="text" value="${escapeAttr(d.name)}" data-orig="${escapeAttr(d.name)}" data-f="name" ${d.custom ? 'title="Sırasız (elle yazılmış)"' : ''}>
+      <select data-f="fam" style="border-left:4px solid ${toneOfLabel(d.name)}" title="Renk ailesi">${FAM_ORDER.map(f=> `<option value="${f}"${d.fam===f ? ' selected' : ''}>${escapeHtml(FAMILIES[f].name)}</option>`).join('')}</select>
+      <label title="İlk saatte beklenir"><input type="checkbox" data-f="first" ${d.first?'checked':''}></label>
+      <label title="Diğer saatlerde beklenir"><input type="checkbox" data-f="other" ${d.other?'checked':''}></label>
+      <button class="iconx" type="button" data-f="del" title="Listeden kaldır">✕</button></div>`;
+  }).join('') || '<div class="side-empty">Liste boş.</div>';
+}
+function openLabelSettings(){ closePicker(); renderLabelSettings(); renderNoteSettings(); $('#roundMinSel').value = String(ROUND_OPTIONS.includes(state.roundMin) ? state.roundMin : 1); lsetSidebar.classList.add('open'); lsetOverlay.classList.add('open'); }
+lsetSidebar.addEventListener('click', e=>{
+  const t = e.target.closest('[data-settab]'); if(!t) return;
+  lsetSidebar.querySelectorAll('[data-settab]').forEach(b=> b.classList.toggle('on', b===t));
+  lsetSidebar.querySelectorAll('.settab').forEach(p=> p.hidden = p.dataset.tab!==t.dataset.settab);
+});
+$('#roundMinSel').addEventListener('change', e=>{
+  state.roundMin = Number(e.target.value);
+  if(state.roundMin===0) state.round = null;
+  saveState(); renderAddZone();
+  toast(state.roundMin ? `Otomatik tur: ${state.roundMin} dakika.` : 'Otomatik tur kapalı.');
+});
+function renderNoteSettings(){
+  const groups = noteGroupsList();
+  const opts = sel=> groups.map(g=> `<option value="${escapeAttr(g)}"${g===sel ? ' selected' : ''}>${escapeHtml(g)}</option>`).join('');
+  const ng = $('#noteNewGroup'); const keep = ng.value; ng.innerHTML = opts(keep && groups.includes(keep) ? keep : groups[0]);
+  const pinned = notesArr().filter(n=> n.pinned);
+  $('#notesSet').innerHTML = groups.filter(g=> pinned.some(n=> n.group===g)).map(g=> `<div class="nset-group"><div class="nset-h">${escapeHtml(g)}</div>${
+      pinned.filter(n=> n.group===g).map(n=> `<div class="nset-row" data-nid="${escapeAttr(n.id)}">
+        <input type="text" data-nf="text" value="${escapeAttr(n.text)}" maxlength="400">
+        <select data-nf="group" aria-label="Kısım">${opts(n.group)}</select>
+        <button class="iconx" type="button" data-nf="del" title="Sil">${ic('x')}</button></div>`).join('')}</div>`).join('')
+    || '<div class="side-empty">Henüz hazır not yok. Yukarıdan ekleyebilir ya da kartta not yazıp ☆ Hazır not\'a basabilirsin.</div>';
+  const customs = labelDefs().filter(d=> d.custom);
+  $('#noteGroupMap').innerHTML = customs.length ? `<div class="nset-h" style="margin-top:16px">Elle yazılan başlıkların not kısmı</div>${customs.map(d=>{
+      const i = state.labels.indexOf(d);
+      const others = groups.filter(g=> g!==d.name);
+      return `<div class="nset-row map" data-li="${i}"><span class="nset-name">${escapeHtml(d.name)}</span><select data-nf="map"><option value="">Kendi notları</option>${others.map(g=> `<option value="${escapeAttr(g)}"${d.noteGroup===g ? ' selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select></div>`;
+    }).join('')}` : '';
+}
+$('#noteAddBtn').addEventListener('click', ()=>{
+  const g = $('#noteNewGroup').value, t = $('#noteNewText').value.trim();
+  if(!g){ toast('Önce bir kısım seç.'); return; }
+  if(!t){ toast('Not boş olamaz.'); return; }
+  rememberNote(g, t, true); $('#noteNewText').value = ''; saveState(); renderNoteSettings(); toast(`${g} hazır notlarına eklendi.`);
+});
+$('#noteNewText').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#noteAddBtn').click(); } });
+$('#notesSet').addEventListener('change', e=>{
+  const row = e.target.closest('.nset-row'); if(!row) return;
+  const n = notesArr().find(x=> x.id===row.dataset.nid); if(!n) return;
+  if(e.target.dataset.nf==='text'){
+    const t = e.target.value.trim();
+    if(!t){ e.target.value = n.text; toast('Not boş olamaz.'); return; }
+    if(t!==n.text && findNote(n.group, t)){ e.target.value = n.text; toast('Bu not bu kısımda zaten var.'); return; }
+    n.text = t;
+  } else if(e.target.dataset.nf==='group'){
+    if(findNote(e.target.value, n.text)){ e.target.value = n.group; toast('Bu not o kısımda zaten var.'); return; }
+    n.group = e.target.value;
+  }
+  saveState(); renderNoteSettings();
+});
+$('#notesSet').addEventListener('click', e=>{
+  const b = e.target.closest('[data-nf="del"]'); if(!b) return;
+  const id = b.closest('.nset-row').dataset.nid;
+  state.notes = notesArr().filter(x=> x.id!==id); saveState(); renderNoteSettings(); toast('Hazır not silindi.');
+});
+$('#noteGroupMap').addEventListener('change', e=>{
+  const row = e.target.closest('.nset-row'); if(!row) return;
+  const d = state.labels[+row.dataset.li]; if(!d) return;
+  if(e.target.value) d.noteGroup = e.target.value; else delete d.noteGroup;
+  saveState(); renderNoteSettings();
+});
+function closeLabelSettings(){ lsetSidebar.classList.remove('open'); lsetOverlay.classList.remove('open'); render(); }
+$('#labelsBtn').addEventListener('click', openLabelSettings);
+$('#lsetClose').addEventListener('click', closeLabelSettings);
+lsetOverlay.addEventListener('click', closeLabelSettings);
+$('#lsetList').addEventListener('change', e=>{
+  const row = e.target.closest('.lset-row'); if(!row) return;
+  const d = state.labels[+row.dataset.i]; if(!d) return;
+  const f = e.target.dataset.f;
+  if(f==='first' || f==='other'){ d[f] = e.target.checked; saveState(); return; }
+  if(f==='fam'){ d.fam = e.target.value; saveState(); renderLabelSettings(); render(); toast(`"${d.name}" → ${FAMILIES[d.fam].name}`); return; }
+  if(f==='name'){
+    const old = d.name, nv = e.target.value.trim();
+    if(!nv){ e.target.value = old; toast('Başlık boş olamaz.'); return; }
+    if(normLbl(nv)!==normLbl(old) && hasLabelDef(nv)){ e.target.value = old; toast(`"${nv}" zaten listede.`); return; }
+    if(noteGroupOf(old)===old) notesArr().forEach(x=>{ if(x.group===old) x.group = nv; });
+    labelDefs().forEach(x=>{ if(x.noteGroup===old) x.noteGroup = nv; });
+    d.name = nv;
+    let n = 0;
+    state.entries.forEach(en=>{ if(normLbl(en.label)===normLbl(old)){ en.label = nv; n++; } });
+    saveState(); renderLabelSettings(); render();
+    toast(n ? `"${old}" → "${nv}" (${n} görüntü güncellendi).` : `"${old}" → "${nv}".`);
+  }
+});
+$('#lsetList').addEventListener('click', e=>{
+  const mv = e.target.closest('[data-f="up"],[data-f="down"]');
+  if(mv){
+    const i = +mv.closest('.lset-row').dataset.i, j = i + (mv.dataset.f==='up' ? -1 : 1);
+    const L = labelDefs(); if(j < 0 || j >= L.length) return;
+    const [d] = L.splice(i, 1); L.splice(j, 0, d);
+    d.custom = false;   // sıraya alınan elle yazılmış başlık artık sıralamaya girer
+    saveState(); renderLabelSettings();
+    return;
+  }
+  const b = e.target.closest('[data-f="del"]'); if(!b) return;
+  const row = b.closest('.lset-row'); const d = state.labels[+row.dataset.i]; if(!d) return;
+  if(!confirm(`"${d.name}" listeden kaldırılsın mı? (Bu başlığı taşıyan görüntüler başlığını korur.)`)) return;
+  state.labels.splice(+row.dataset.i, 1); saveState(); renderLabelSettings();
+});
+$('#lsetList').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.dataset.f==='name') e.target.blur(); });
+$('#lsetAdd').addEventListener('click', ()=>{
+  let base = 'Yeni başlık', name = base, k = 2;
+  while(hasLabelDef(name)) name = `${base} ${k++}`;
+  labelDefs().push({ name, first:false, other:false }); saveState(); renderLabelSettings();   // panelden eklenen sıralamaya girer
+  const inp = [...document.querySelectorAll('#lsetList input[data-f="name"]')].find(x=> x.value===name);
+  if(inp){ inp.focus(); inp.select(); }
+});
+$('#lsetSortSheet').addEventListener('click', ()=>{
+  const sh = activeSheet();
+  if(!sh){ toast('Dizilecek görüntü yok.'); return; }
+  pushUndo({ label:'Sıraya göre dizme', entries: snapshotEntries(), activeKey: state.activeKey });
+  sortSheetByRank(sh); saveState(); render();
+  toast(`${sh.name} sayfası rapor sırasına göre dizildi (↩ Geri Al ile geri alabilirsin).`);
+});
+$('#lsetReset').addEventListener('click', ()=>{
+  if(!confirm('Başlık listesi varsayılana dönsün mü? (Görüntülerdeki başlıklar değişmez; kullanılan özel başlıklar listede kalır.)')) return;
+  state.labels = JSON.parse(JSON.stringify(DEFAULT_LABELS)); state.labelsV = LABELS_V; syncLabelsFromEntries(); saveState(); renderLabelSettings();
+});
+
+/* ---------------- Excel'e aktarma ---------------- */
+function splitDataUrl(u){
+  const m = u.match(/^data:image\/(\w+);base64,(.*)$/);
+  return { base64: m[2], ext: (m[1]==='jpeg'||m[1]==='jpg') ? 'jpeg' : 'png' };
+}
+const argb = hex=> 'FF' + String(hex||'#000000').replace('#','').toUpperCase();
+// Birleşik alanın dış kenarlığı; bl verilirse sol kenar kalın ve o renkte (notlardaki renk şeridi).
+function applyBorder(ws, r1, r2, c1, c2, color, bl, bw){
+  const line = {style: bw || 'thin', color:{argb: argb(color || '#3A4150')}};
+  const left = bl ? {style:'thick', color:{argb: argb(bl)}} : line;
+  for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++){
+    ws.getCell(r,c).border = { top: r===r1?line:undefined, bottom: r===r2?line:undefined, left: c===c1?left:undefined, right: c===c2?line:undefined };
+  }
+}
+function styleRect(ws, rc, r1, r2, c1, c2){
+  const st = rc.st || {}, cell = ws.getCell(r1, c1);
+  if(st.fill) cell.fill = {type:'pattern', pattern:'solid', fgColor:{argb: argb(st.fill)}};
+  cell.font = {name:'Calibri', size: st.size || 11, bold: !!st.bold, italic: !!st.italic, color:{argb: argb(st.ink || '#1A1F29')}};
+  cell.alignment = {horizontal: st.align || 'left', vertical: st.valign || 'middle', wrapText: !!st.wrap, indent: st.indent || 0, textRotation: st.rot || 0};
+  if(st.border) applyBorder(ws, r1, r2, c1, c2, st.border, st.bl, st.bw);
+  if(st.bb){ const b = {style:'thin', color:{argb: argb(st.bb)}}; for(let c=c1;c<=c2;c++){ const x = ws.getCell(r2,c); x.border = Object.assign({}, x.border || {}, {bottom:b}); } }
+  if(st.bt){ const b = {style:'thin', color:{argb: argb(st.bt)}}; for(let c=c1;c<=c2;c++){ const x = ws.getCell(r1,c); x.border = Object.assign({}, x.border || {}, {top:b}); } }
+}
+function sanitizeSheetName(n){ return ((n||'Sayfa').replace(/[\\\/\?\*\[\]:]/g,'-').trim() || 'Sayfa').slice(0,31); }
+/* ---------------- Kaydetme konumu ----------------
+   Tarayıcı destekliyorsa (Edge/Chrome) Excel her kaydedişte "Farklı kaydet" penceresiyle kaydedilir;
+   pencere bir önceki seçtiğin klasörde açılır. Desteklemeyen tarayıcıda normal indirmeye düşer. */
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+let lastSaveHandle = null;
+idbGet('state','lastSaveHandle').then(h=>{ if(h) lastSaveHandle = h; }).catch(()=>{});
+function canPickLocation(){ return typeof window.showSaveFilePicker === 'function'; }
+// Excel kütüphanesi internetten yüklenir; yoksa anlaşılır uyarı
+function excelReady(){
+  if(typeof ExcelJS !== 'undefined') return true;
+  toast('⚠ Excel kütüphanesi yüklenemedi (internet bağlantısı gerekiyor). Bağlantıyı kontrol edip sayfayı yenile; çalışman kayıtlı.');
+  return false;
+}
+function defaultFileName(){ const sh = sheetsList(); return `TRB_Follow_Up_${sh.length ? sh[0].date : todayISO()}.xlsx`; }
+// Kullanıcı tıklamasının hemen ardından çağrılmalı (tarayıcı kuralı). İptal → 'cancel'; desteklenmiyor → null.
+async function pickSaveLocation(){
+  if(!canPickLocation()) return null;
+  const opts = { suggestedName: defaultFileName(), types:[{ description:'Excel çalışma kitabı', accept:{ [XLSX_MIME]:['.xlsx'] } }] };
+  if(lastSaveHandle) opts.startIn = lastSaveHandle;
+  try{
+    const h = await window.showSaveFilePicker(opts);
+    lastSaveHandle = h; idbPut('state','lastSaveHandle', h).catch(()=>{});
+    return h;
+  }catch(e){
+    if(e && e.name==='AbortError') return 'cancel';
+    if(opts.startIn){ // eski klasöre erişilemiyorsa bir kez de onsuz dene
+      try{ delete opts.startIn; const h = await window.showSaveFilePicker(opts); lastSaveHandle = h; idbPut('state','lastSaveHandle', h).catch(()=>{}); return h; }
+      catch(e2){ if(e2 && e2.name==='AbortError') return 'cancel'; }
+    }
+    console.warn(e); return null;
+  }
+}
+async function exportWorkbook(opts){
+  opts = opts || {};
+  const sheets = sheetsList();
+  if(!sheets.length){ toast('Henüz görüntü yok.'); return false; }
+  if(!excelReady()) return false;
+  // Önce uyarı, sonra kaydetme yeri: uyarıda vazgeçilirse seçilen yerde boş dosya kalmasın
+  if(!opts.skipPendingCheck && pendingAfter && !(await askModal('Sonrası eksik', '⚠ Bir öncesi/sonrası için "sonrası" görüntüsü henüz eklenmedi. Excel\'de o kutu boş kalacak.\n\nYine de kaydedilsin mi?', 'Yine de kaydet'))) return false;
+  let target = opts.handle;
+  if(target === undefined) target = await pickSaveLocation();   // uyarı penceresindeki tıklamanın hemen ardından
+  if(target === 'cancel'){ toast('Kaydetme iptal edildi.'); return false; }
+  const btn = $('#exportBtn'); btn.disabled = true; const old = btn.innerHTML; btn.textContent = 'Hazırlanıyor...';
+  try{
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'TRB Follow Up Rapor Aracı';
+    const ref = refScale();
+    for(const s of sheets){
+      const ws = wb.addWorksheet(sanitizeSheetName(s.name));
+      for(let c=1;c<=TOTAL_COLS();c++) ws.getColumn(c).width = 8.43;
+      const { rects, totalRows } = computeSheetLayout(s, ref);
+      for(let r=1;r<=totalRows;r++) ws.getRow(r).height = 15;
+      ws.views = [{ state:'frozen', ySplit:2, showGridLines:false }];
+      ws.properties.tabColor = { argb: remainingFor(s.key).length ? 'FFB54708' : 'FF16704A' };
+      for(const rc of rects){
+        const r1 = rc.r+1, r2 = rc.r+rc.rs, c1 = rc.c+1, c2 = rc.c+rc.cs;
+        ws.mergeCells(r1, c1, r2, c2);
+        const cell = ws.getCell(r1, c1);
+        styleRect(ws, rc, r1, r2, c1, c2);
+        if(rc.kind==='note'){
+          cell.value = { richText:[ {text:'Not: ', font:{name:'Calibri', size:11, bold:true, color:{argb: argb(rc.st.ink)}}},
+                                    {text: rc.text, font:{name:'Calibri', size:11, color:{argb: argb(rc.st.ink)}}} ] };
+        } else if(rc.kind!=='ibox' && rc.kind!=='frame'){
+          cell.value = rc.text;
+        }
+        if(rc.kind==='ibox'){
+          const url = rc.im ? imgUrls.get(rc.im.id) : null;
+          if(url){
+            // Konum kesirli sütun/satır cinsinden: Excel sütunu biraz farklı çizse bile görüntü kutuda kalır.
+            const tlCol = rc.c + (rc.cs*COL_PX - rc.fit.w)/2/COL_PX;
+            const tlRow = rc.r + (rc.rs*ROW_PX - rc.fit.h)/2/ROW_PX;
+            const {base64, ext} = splitDataUrl(url);
+            const imgId = wb.addImage({base64, extension: ext});
+            ws.addImage(imgId, { tl:{col:tlCol, row:tlRow}, br:{col: tlCol + rc.fit.w/COL_PX, row: tlRow + rc.fit.h/ROW_PX} });
+          } else {
+            cell.value = 'Sonrası eklenmedi';
+            cell.font = {italic:true, size:10, color:{argb:'FF999999'}};
+            cell.alignment = {horizontal:'center', vertical:'middle'};
+          }
+        }
+      }
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], {type: XLSX_MIME});
+    if(target && typeof target.createWritable === 'function'){
+      const w = await target.createWritable();
+      await w.write(blob); await w.close();
+      toast(`Excel kaydedildi: ${target.name}`);
+      return true;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = defaultFileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+    toast('Excel dosyası indirildi.');
+    return true;
+  }catch(err){
+    console.error(err);
+    const locked = err && (err.name==='NoModificationAllowedError' || err.name==='InvalidStateError' || err.name==='NotReadableError' || /modif|lock|in use|busy/i.test(err.message||''));
+    toast(locked ? '⚠ Dosya yazılamadı — Excel\'de açık olabilir. Dosyayı kapatıp tekrar kaydet.' : '⚠ Excel kaydedilemedi: ' + (err && err.message || err));
+    return false;
+  }
+  finally{ btn.disabled = false; btn.innerHTML = old; }
+}
+$('#exportBtn').addEventListener('click', ()=> exportWorkbook());
+
+/* ---------------- Vardiyayı bitir: indir + yedekle + temizle ---------------- */
+async function clearSession(){
+  try{ await idbDel('state','main'); await idbClear('images'); }catch(e){}
+  imgUrls.clear(); undoStack = []; $('#undoBtn').disabled = true; pendingAfter = null; selectedId = null;
+  state = { entries: [], activeKey: null, seq: 1, imgCols: state.imgCols, lock: { on:false, time:'' }, labels: state.labels, labelsV: state.labelsV, roundMin: state.roundMin, round: null, notes: state.notes, hourChk: {} };
+  commit(); updateStorageInfo();
+}
+function askModal(title, text, okText){
+  return new Promise(resolve=>{
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3>${escapeHtml(title)}</h3><div class="body">${escapeHtml(text).replace(/⚠[^\n]*/g, m=> `<span class="warn">${m}</span>`)}</div>
+      <div class="btns"><button class="btn" type="button" data-r="0">Vazgeç</button><button class="btn primary" type="button" data-r="1">${escapeHtml(okText||'Devam')}</button></div></div>`;
+    const done = v=>{ bg.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = e=>{ if(e.key==='Escape'){ e.stopPropagation(); done(false); } };
+    bg.addEventListener('click', e=>{ const b = e.target.closest('[data-r]'); if(b) done(b.dataset.r==='1'); else if(e.target===bg) done(false); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(bg);
+    bg.querySelector('[data-r="1"]').focus();
+  });
+}
+// buttons: [{key, text, primary}] → seçilen key (Esc / dışarı tıklama: ilk düğme)
+function askChoice(title, text, buttons){
+  return new Promise(resolve=>{
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3>${escapeHtml(title)}</h3><div class="body">${escapeHtml(text)}</div>
+      <div class="btns">${buttons.map(b=> `<button class="btn${b.primary ? ' primary' : ''}" type="button" data-k="${escapeAttr(b.key)}">${escapeHtml(b.text)}</button>`).join('')}</div></div>`;
+    const done = v=>{ bg.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = e=>{ if(e.key==='Escape'){ e.stopPropagation(); done(buttons[0].key); } };
+    bg.addEventListener('click', e=>{ const b = e.target.closest('[data-k]'); if(b) done(b.dataset.k); else if(e.target===bg) done(buttons[0].key); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(bg);
+    const pri = bg.querySelector('.btn.primary') || bg.querySelector('.btn'); if(pri) pri.focus();
+  });
+}
+$('#finishBtn').addEventListener('click', ()=> finishShift());
+// true: vardiya bitirildi (Excel kaydedildi, ekran temizlendi)
+async function finishShift(){
+  const sheets = sheetsList();
+  if(!sheets.length){ toast('Bitirilecek bir şey yok — henüz görüntü eklenmedi.'); return false; }
+  if(!excelReady()) return false;
+  const missing = sheets.map(sh=>{ const r = remainingFor(sh.key); return r.length ? `${sh.name}: ${r.join(', ')}` : null; }).filter(Boolean);
+  let msg = `Vardiya bitirilecek:\n\n• Excel kaydedilecek (${sheets.length} sayfa)${canPickLocation() ? ' — nereye kaydedileceğini soracak' : ''}\n• Bu vardiyanın ara kayıtları silinip Kayıtlar'da tek bir "✓ Tamamlandı" (vardiya sonu) kaydı kalacak\n• Ekran yeni vardiya için temizlenecek`;
+  if(pendingAfter) msg += `\n\n⚠ Bir öncesi/sonrası'nın "sonrası" görüntüsü eklenmedi.`;
+  if(missing.length) msg += `\n\n⚠ Eksik görünen başlıklar:\n${missing.slice(0,8).join('\n')}${missing.length>8 ? '\n…' : ''}`;
+  if(!(await askModal('Vardiyayı bitir', msg, canPickLocation() ? 'Devam — kaydetme yerini seç' : 'Devam'))) return false;
+  const target = await pickSaveLocation();   // Devam tıklamasının hemen ardından
+  if(target === 'cancel'){ toast('Kaydetme iptal edildi — vardiya bitirilmedi, çalışman yerinde duruyor.'); return false; }
+  const btn = $('#finishBtn'); btn.disabled = true;
+  try{
+    const ok = await exportWorkbook({ skipPendingCheck:true, handle: target });
+    if(!ok){ toast('Excel kaydedilemediği için vardiya bitirilmedi; çalışman yerinde duruyor.'); return false; }
+    const range = sheets.length > 1 ? `${sheets[0].name} → ${sheets[sheets.length-1].name}` : sheets[0].name;
+    let removed = 0;
+    try{ const fr = await finalizeShift(`Vardiya sonu · ${fmtTR(sheets[0].date)} · ${range}`); removed = fr.removed; }
+    catch(e){ if(!confirm('Vardiya sonu kaydı alınamadı (' + e.message + '). Excel kaydedildi. Yine de ekran temizlensin mi?')) return false; }
+    clearTimeout(recAutoTimer); recAutoTimer = null;
+    await clearSession();
+    lastRecHash = null;
+    toast(`Vardiya bitirildi — Excel kaydedildi, Kayıtlar'da tek "✓ Tamamlandı" kaydı kaldı${removed ? ` (${removed} ara kayıt temizlendi)` : ''}. Yeni vardiyaya hazır.`);
+    return true;
+  } finally { btn.disabled = false; }
+}
+
+/* ---------------- Tek sekme ----------------
+   Araç aynı anda iki sekmede açıksa ikisi de kendi durumunu kaydedip birbirinin çalışmasını silerdi. Yalnızca "sahip" sekme
+   kaydeder; sahiplik localStorage'da tutulur (2 sn'de bir yenilenir). Başka sekme açılıp "Burada devam et" derse bu sekme
+   kilitlenir; geri almak için yine "Burada devam et" (sayfa güncel kayıtla yeniden açılır). */
+function tabRead(){ try{ return JSON.parse(localStorage.getItem(TAB_KEY) || 'null'); }catch(e){ return null; } }
+function tabBeat(){ try{ localStorage.setItem(TAB_KEY, JSON.stringify({ id: TAB_ID, at: Date.now() })); }catch(e){} }
+function otherTabAlive(){ const v = tabRead(); return !!(v && v.id !== TAB_ID && Date.now() - v.at < TAB_ALIVE_MS); }
+function startOwner(){ tabOwner = true; tabBeat(); clearInterval(tabBeatTimer); tabBeatTimer = setInterval(tabBeat, 2000); }
+function showTabLock(first){
+  if(document.getElementById('tabLock')) return;
+  const bg = document.createElement('div'); bg.className = 'tablock'; bg.id = 'tabLock';
+  bg.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><h3>Araç başka bir sekmede açık</h3>
+    <div class="body">${first ? 'TRB Follow Up aracı başka bir sekmede zaten açık.' : 'Araç başka bir sekmede açıldı.'} İki sekmede birden çalışmak kayıtların birbirini silmesine yol açar; bu yüzden bu sekme şu an kaydetmiyor.\n\nBu sekmede çalışmak istersen "Burada devam et"e bas — diğer sekme kilitlenir, bu sekme en güncel kayıtla açılır.</div>
+    <div class="btns"><button class="btn primary" type="button" id="tabTake">Burada devam et</button></div></div>`;
+  document.body.appendChild(bg);
+  bg.querySelector('#tabTake').addEventListener('click', ()=>{ startOwner(); setTimeout(()=> location.reload(), 700); });
+}
+window.addEventListener('storage', e=>{
+  if(e.key !== TAB_KEY || !tabOwner) return;
+  const v = tabRead();
+  if(v && v.id !== TAB_ID){
+    flushState(); if(recAutoTimer) autoSaveNow();   // sahipliği bırakmadan önce son değişiklik
+    tabOwner = false; clearInterval(tabBeatTimer); showTabLock(false);
+  }
+});
+if(otherTabAlive()){ tabOwner = false; showTabLock(true); } else startOwner();
+window.addEventListener('pagehide', ()=>{ if(tabOwner){ try{ const v = tabRead(); if(v && v.id===TAB_ID) localStorage.removeItem(TAB_KEY); }catch(e){} } });
+try{ if(navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p=>{ if(!p && navigator.storage.persist) navigator.storage.persist(); }).catch(()=>{}); }catch(e){}
+
+render();
+bootstrap();
+</script>
+</body>
+</html>
