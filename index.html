@@ -96,6 +96,13 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
 .utbl td.a .btn{margin-left:6px}
 .btn.danger{color:var(--red);border-color:var(--red-soft)}
 .btn.danger:hover{background:var(--red-soft)}
+.perm{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin:4px 0 6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;margin-top:8px}
+.pgroup{display:flex;flex-direction:column;gap:3px}
+.pg{font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer}
+.pi{display:flex;align-items:center;gap:6px;padding-left:20px;font-size:12.5px;cursor:pointer}
+.pi .badge{font-size:10px;padding:0 6px}
+.perm input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);margin:0;flex:none}
 [hidden]{display:none!important}
 @media (max-width:620px){.item{grid-template-columns:minmax(0,1fr)}.acts{flex-wrap:wrap}.search{width:100%}}
 </style>
@@ -186,12 +193,30 @@ getJson('surum.json').then(s => {
   $('#upd').textContent = 'Son güncelleme ' + new Date(s.at).toLocaleString('tr-TR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
 }).catch(() => {});
 
-async function openWithKey(raw){
-  const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+// Erişim: { mk } (admin: ana anahtar, bütün dosyalar) ya da { items: { kimlik: anahtar } } (yalnız yetkili dosyalar)
+async function itemKeyFromMk(mk, id){
+  const base = await crypto.subtle.importKey('raw', mk, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name:'HKDF', hash:'SHA-256', salt:new Uint8Array(32), info:new TextEncoder().encode('xsa9-item:' + id) }, base, 256));
+}
+async function openWithAccess(acc){
   const enc = await getJson('kodlar.json');
-  const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(enc.iv) }, k, b64(enc.ct));
-  const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  return JSON.parse(txt);
+  if(enc.v !== 2) throw new Error('format');
+  const keys = {}, files = [];
+  await Promise.all(enc.items.map(async it => {
+    let kr = null;
+    if(acc.mk) kr = await itemKeyFromMk(acc.mk, it.id);
+    else if(acc.items && acc.items[it.id]) kr = b64(acc.items[it.id]);
+    if(!kr) return;
+    try{
+      const k = await crypto.subtle.importKey('raw', kr, 'AES-GCM', false, ['decrypt']);
+      const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(it.iv) }, k, b64(it.ct));
+      const f = JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+      f.id = it.id; keys[it.id] = toB64(kr); files.push(f);
+    }catch(e){ /* anahtar bu sürüme uymuyor: atla */ }
+  }));
+  const ord = { loader:0, script:1, tool:2 };
+  files.sort((a, b) => (ord[a.kind] - ord[b.kind]) || a.name.localeCompare(b.name, 'tr'));
+  return { at: enc.at, files, keys, total: enc.items.length };
 }
 function show(d){
   data = d;
@@ -215,7 +240,7 @@ function renderList(){
       ? `<label class="pick"><input type="checkbox" data-a="pick" data-i="${i}"${sel.has(f.file) ? ' checked' : ''} aria-label="${esc(f.name)} seç"><div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div></label>`
       : `<div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div>`}
       <span></span><div class="acts"><button class="btn small" type="button" data-a="view" data-i="${i}">Kod</button><button class="btn small" type="button" data-a="copy" data-i="${i}">Kopyala</button><button class="btn small" type="button" data-a="dl" data-i="${i}">İndir</button></div></div>`).join('');
-  }).join('') || '<div class="sub">Eşleşen dosya yok.</div>';
+  }).join('') || (data.files.length ? '<div class="sub">Eşleşen dosya yok.</div>' : '<div class="sub">Henüz sana açılmış dosya yok. Admin yetki verince burada görünür.</div>');
 }
 async function copy(f, btn){
   try{ await navigator.clipboard.writeText(f.code); const t = btn.textContent; btn.textContent = 'Kopyalandı ✓'; setTimeout(() => btn.textContent = t, 1400); }
@@ -338,15 +363,23 @@ function setTab(t){
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(b) setTab(b.dataset.tab); });
 
+const ROLE_TXT = { admin:'admin', approver:'onaylayıcı' };
 function showWho(){
   const w = $('#who');
   if(!me){ w.hidden = true; return; }
-  w.hidden = false; w.innerHTML = esc(me.name) + (me.role === 'admin' ? ' <span class="badge adm">admin</span>' : '');
+  w.hidden = false; w.innerHTML = esc(me.name) + (ROLE_TXT[me.role] ? ' <span class="badge adm">' + ROLE_TXT[me.role] + '</span>' : '');
 }
-async function enter(raw, who, remember){
-  const d = await openWithKey(raw);
-  ck = raw; me = who;
-  if(remember){ try{ localStorage.setItem(KEY_STORE, toB64(raw)); if(who) localStorage.setItem(USER_STORE, JSON.stringify(who)); }catch(e){} }
+// Grant içeriği: 32 bayt = ana anahtar (admin), değilse JSON { v:2, items:{ kimlik: anahtar } }
+function accessFrom(buf){
+  const u = new Uint8Array(buf);
+  if(u.length === 32) return { mk: u };
+  const j = JSON.parse(new TextDecoder().decode(u)); return { items: j.items || {} };
+}
+let acc = null;   // bu oturumdaki erişim (admin: mk; diğerleri: dosya anahtarları)
+async function enter(access, who, remember){
+  const d = await openWithAccess(access);
+  acc = access.mk ? access : { items: d.keys }; me = who;
+  if(remember){ try{ localStorage.setItem(KEY_STORE, JSON.stringify(access.mk ? { v:2, mk: toB64(access.mk) } : { v:2, items: d.keys })); if(who) localStorage.setItem(USER_STORE, JSON.stringify(who)); }catch(e){} }
   show(d); showWho();
   if(adminTok) loadAdmin();
 }
@@ -361,10 +394,10 @@ $('#loginForm').addEventListener('submit', async e => {
     const { key, auth } = await pwDerive(pw, salt);
     const r = await api('/login', { json:{ name, auth } });
     if(r.status !== 'active'){ say('#lMsg', 'info', 'Kaydın admin onayı bekliyor.'); return; }
-    let raw; try{ raw = await openGrant(r, key); }catch(err){ throw new Error('grant'); }
+    let access; try{ access = accessFrom(await openGrant(r, key)); }catch(err){ throw new Error('grant'); }
     if(r.token){ adminTok = r.token; try{ sessionStorage.setItem(TOK_STORE, r.token); }catch(err){} }
     $('#lPw').value = ''; say('#lMsg', 'info', '');
-    await enter(raw, { name, role: r.role }, $('#lRemember').checked);
+    await enter(access, { name, role: r.role }, $('#lRemember').checked);
   }catch(err){ say('#lMsg', 'err', err.message === 'grant' ? 'Erişim anahtarın açılamadı; admin ile görüş.' : errText(err)); }
   finally{ btn.disabled = false; }
 });
@@ -383,48 +416,131 @@ $('#regForm').addEventListener('submit', async e => {
   finally{ btn.disabled = false; }
 });
 
-// ---- Admin paneli ----
+// ---- Yönetim paneli (admin ve onaylayıcı) ----
 const fmtT = t => t ? new Date(t).toLocaleString('tr-TR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
-let admUsers = [];
+const KIND_TXT = { loader:'Yükleyici', script:'Script', tool:'HTML' };
+const groupOf = f => f.kind === 'tool' ? 'HTML araçları' : ((f.name.split(' - ')[0] || 'Diğer').trim());
+let admUsers = [], admMe = null, editing = null;
+const catalog = () => (data && data.files) || [];
+function groupsOf(files){ const m = new Map(); files.forEach(f => { const g = groupOf(f); if(!m.has(g)) m.set(g, []); m.get(g).push(f); }); return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')); }
+// Seçim (gruplar + tek dosyalar) → bugünkü dosya kimlikleri
+const idsForSpec = spec => catalog().filter(f => (spec.g || []).includes(groupOf(f)) || (spec.i || []).includes(f.id)).map(f => f.id).sort();
+const isAdm = () => admMe && admMe.role === 'admin';
+// Onaylayıcı yalnız kendi dosyalarını verebilir; kendinden geniş yetkili kişiye ve onaylayıcılara dokunamaz
+const canEdit = u => u.role !== 'admin' && (isAdm() || (u.role === 'user' && (u.ids || []).every(id => acc.items && acc.items[id])));
+async function grantPayload(ids){
+  const items = {};
+  for(const id of ids){ if(acc.mk) items[id] = toB64(await itemKeyFromMk(acc.mk, id)); else if(acc.items[id]) items[id] = acc.items[id]; }
+  return te.encode(JSON.stringify({ v:2, items }));
+}
+function permSummary(u){
+  if(u.role === 'admin') return 'Hepsi';
+  if(!u.ids) return '<span class="badge wait">eski erişim: hepsi</span> <span class="hint">Yetkiler\'den seçip kaydet</span>';
+  const ids = u.ids; if(!ids.length) return '<span class="hint">Yetki yok</span>';
+  const byId = new Map(catalog().map(f => [f.id, f])), gs = new Map();
+  ids.forEach(id => { const f = byId.get(id); const g = f ? groupOf(f) : '?'; gs.set(g, (gs.get(g) || 0) + 1); });
+  const full = new Set((u.spec && u.spec.g) || []);
+  return ids.length + ' dosya · ' + [...gs.entries()].map(([g, n]) => esc(g) + (full.has(g) ? ' (grup)' : ' ' + n)).join(', ');
+}
 async function loadAdmin(keep){
   if(!adminTok) return;
   $('#adminCard').hidden = false; if(keep !== true) say('#admMsg', 'info', '');
-  try{ admUsers = (await api('/admin/users', { tok: adminTok })).users || []; }
+  try{ const r = await api('/admin/users', { tok: adminTok }); admUsers = r.users || []; admMe = r.me; }
   catch(err){ say('#admMsg', 'err', errText(err)); if(err.message === 'unauthorized'){ adminTok = null; try{ sessionStorage.removeItem(TOK_STORE); }catch(e){} } return; }
-  const pend = admUsers.filter(u => u.status === 'pending').sort((a, b) => a.at - b.at), act = admUsers.filter(u => u.status === 'active').sort((a, b) => a.name.localeCompare(b.name));
-  $('#admInfo').textContent = act.length + ' kullanıcı' + (pend.length ? ' · ' + pend.length + ' onay bekliyor' : '');
-  $('#admPending').innerHTML = '<div class="grp">Onay bekleyenler</div>' + (pend.length
-    ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> <span class="badge wait">bekliyor</span></td><td>${fmtT(u.at)}</td><td class="a"><button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button><button class="btn small primary" type="button" data-u="approve" data-n="${esc(u.name)}">Onayla</button></td></tr>`).join('') + '</tbody></table>'
-    : '<div class="sub">Bekleyen kayıt isteği yok.</div>');
-  $('#admUsers').innerHTML = '<div class="grp">Kullanıcılar</div><table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Onay</th><th></th></tr></thead><tbody>' + act.map(u => `<tr><td><b>${esc(u.name)}</b>${u.role === 'admin' ? ' <span class="badge adm">admin</span>' : ''}</td><td>${fmtT(u.approvedAt)}</td><td class="a">${u.role === 'admin' ? '' : `<button class="btn small danger" type="button" data-u="remove" data-n="${esc(u.name)}">Kaldır</button>`}</td></tr>`).join('') + '</tbody></table>';
+  if(isAdm()) await syncGroups();
+  renderAdmin();
 }
+// Admin: grup yetkisi olanlara sonradan eklenen dosyaları kendiliğinden verir (yoksa: kaldırılan dosyaları çıkarır)
+async function syncGroups(){
+  let n = 0;
+  for(const u of admUsers){
+    if(u.status !== 'active' || u.role === 'admin' || !u.spec || !(u.spec.g || []).length) continue;
+    const want = idsForSpec(u.spec), have = (u.ids || []).slice().sort();
+    if(want.join() === have.join()) continue;
+    try{ await api('/admin/perms', { tok: adminTok, json:{ name: u.name, ids: want, spec: u.spec, grant: await grantFor(u.pub, await grantPayload(want)) } }); u.ids = want; n++; }catch(e){}
+  }
+  if(n) say('#admMsg', 'ok', n + ' kullanıcının grup yetkisi yeni dosyalarla güncellendi.');
+}
+function renderAdmin(){
+  const pend = admUsers.filter(u => u.status === 'pending').sort((a, b) => a.at - b.at), act = admUsers.filter(u => u.status === 'active').sort((a, b) => a.name.localeCompare(b.name));
+  $('#admInfo').textContent = act.length + ' kullanıcı' + (pend.length ? ' · ' + pend.length + ' onay bekliyor' : '') + (isAdm() ? '' : ' · onaylayıcı olarak yalnız kendi dosyalarını verebilirsin');
+  $('#admPending').innerHTML = '<div class="grp">Onay bekleyenler</div>' + (pend.length
+    ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> <span class="badge wait">bekliyor</span></td><td>${fmtT(u.at)}</td><td class="a"><button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button><button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button></td></tr>${editing === u.name ? '<tr><td colspan="3">' + editorHtml(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
+    : '<div class="sub">Bekleyen kayıt isteği yok.</div>');
+  $('#admUsers').innerHTML = '<div class="grp">Kullanıcılar</div><table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th></th></tr></thead><tbody>' + act.map(u => {
+    const btns = (canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkiler</button>` : '')
+      + (isAdm() && u.role !== 'admin' ? `<button class="btn small" type="button" data-u="role" data-n="${esc(u.name)}">${u.role === 'approver' ? 'Onaylayıcılığı al' : 'Onaylayıcı yap'}</button><button class="btn small danger" type="button" data-u="remove" data-n="${esc(u.name)}">Kaldır</button>` : '');
+    return `<tr><td><b>${esc(u.name)}</b>${ROLE_TXT[u.role] ? ' <span class="badge adm">' + ROLE_TXT[u.role] + '</span>' : ''}</td><td>${permSummary(u)}</td><td>${fmtT(u.approvedAt)}${u.approvedBy ? ' <span class="hint">· ' + esc(u.approvedBy) + '</span>' : ''}</td><td class="a">${btns}</td></tr>`
+      + (editing === u.name ? '<tr><td colspan="4">' + editorHtml(u) + '</td></tr>' : '');
+  }).join('') + '</tbody></table>';
+  syncEditorState();
+}
+// Yetki seçici: gruplar (tümü seçilirse ileride eklenenler de verilir — yalnız admin) + tek tek dosyalar
+function editorHtml(u){
+  const has = new Set(u.ids || []), fullG = new Set((u.spec && u.spec.g) || []);
+  const gs = groupsOf(catalog());
+  return `<div class="perm" data-for="${esc(u.name)}"><div class="row" style="margin-bottom:6px"><b>${esc(u.name)} · yetkiler</b><span class="hint">${isAdm() ? 'Grubun tümü seçiliyse o gruba ileride eklenen dosyalar da kendiliğinden verilir.' : 'Yalnız kendi yetkili olduğun dosyaları verebilirsin.'}</span></div>
+    <label class="selall"><input type="checkbox" data-pg="*"> Tümü</label>
+    <div class="pgrid">${gs.map(([g, fs]) => `<div class="pgroup"><label class="pg"><input type="checkbox" data-pg="${esc(g)}"> ${esc(g)} <span class="hint">${fs.length}</span></label>`
+      + fs.map(f => `<label class="pi"><input type="checkbox" data-pi="${f.id}" data-g="${esc(g)}"${has.has(f.id) || fullG.has(g) ? ' checked' : ''}> ${esc(f.name)} <span class="badge">${KIND_TXT[f.kind] || f.kind}</span></label>`).join('') + '</div>').join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn small" type="button" data-u="cancel">Vazgeç</button><button class="btn small primary" type="button" data-u="save" data-n="${esc(u.name)}">${u.status === 'pending' ? 'Onayla' : 'Kaydet'}</button><span class="hint" id="permCount"></span></div></div>`;
+}
+function syncEditorState(){
+  const ed = document.querySelector('#adminCard .perm'); if(!ed) return;
+  let all = 0, on = 0;
+  ed.querySelectorAll('[data-pg]').forEach(gb => {
+    if(gb.dataset.pg === '*') return;
+    const items = [...ed.querySelectorAll('[data-pi][data-g="' + CSS.escape(gb.dataset.pg) + '"]')], c = items.filter(x => x.checked).length;
+    gb.checked = c === items.length && c > 0; gb.indeterminate = c > 0 && c < items.length; all += items.length; on += c;
+  });
+  const t = ed.querySelector('[data-pg="*"]'); t.checked = on === all && all > 0; t.indeterminate = on > 0 && on < all;
+  $('#permCount').textContent = on + ' / ' + all + ' dosya seçili';
+}
+$('#adminCard').addEventListener('change', e => {
+  const t = e.target; if(!t.closest('.perm')) return;
+  const ed = t.closest('.perm');
+  if(t.dataset.pg === '*') ed.querySelectorAll('[data-pi]').forEach(x => { x.checked = t.checked; });
+  else if(t.dataset.pg) ed.querySelectorAll('[data-pi][data-g="' + CSS.escape(t.dataset.pg) + '"]').forEach(x => { x.checked = t.checked; });
+  syncEditorState();
+});
 $('#adminCard').addEventListener('click', async e => {
-  const b = e.target.closest('[data-u]'); if(!b || !adminTok) return;
-  const name = b.dataset.n, act = b.dataset.u;
-  if(act !== 'approve' && !confirm((act === 'reject' ? 'Kayıt isteği reddedilsin mi: ' : 'Kullanıcı kaldırılsın mı: ') + name)) return;
+  const b = e.target.closest('button[data-u]'); if(!b || !adminTok) return;
+  const name = b.dataset.n, act = b.dataset.u, u = admUsers.find(x => x.name === name);
+  if(act === 'edit'){ editing = editing === name ? null : name; renderAdmin(); return; }
+  if(act === 'cancel'){ editing = null; renderAdmin(); return; }
+  if(act === 'reject' && !confirm('Kayıt isteği reddedilsin mi: ' + name)) return;
+  if(act === 'remove' && !confirm('Kullanıcı kaldırılsın mı: ' + name)) return;
+  if(act === 'role' && !confirm(u.role === 'approver' ? name + ' artık onaylayıcı olmasın mı?' : name + ' onaylayıcı olsun mu? Kayıtları onaylayıp kendi yetkili olduğu dosyalardan yetki verebilecek.')) return;
   b.disabled = true;
   try{
-    if(act === 'approve'){
-      const u = admUsers.find(x => x.name === name); if(!u || !u.pub || !ck) throw new Error('bad_request');
-      await api('/admin/approve', { tok: adminTok, json:{ name, grant: await grantFor(u.pub, ck) } });
-      say('#admMsg', 'ok', name + ' onaylandı.');
-    } else { await api('/admin/' + act, { tok: adminTok, json:{ name } }); say('#admMsg', 'ok', name + (act === 'reject' ? ' reddedildi.' : ' kaldırıldı.')); }
-  }catch(err){ say('#admMsg', 'err', errText(err)); }
+    if(act === 'save'){
+      const ed = b.closest('.perm'), ids = [...ed.querySelectorAll('[data-pi]:checked')].map(x => x.dataset.pi).sort();
+      const g = isAdm() ? [...ed.querySelectorAll('[data-pg]:checked')].map(x => x.dataset.pg).filter(x => x !== '*') : [];
+      const gset = new Set(g), spec = { g, i: ids.filter(id => { const f = catalog().find(x => x.id === id); return !f || !gset.has(groupOf(f)); }) };
+      await api(u.status === 'pending' ? '/admin/approve' : '/admin/perms', { tok: adminTok, json:{ name, ids, spec, grant: await grantFor(u.pub, await grantPayload(ids)) } });
+      editing = null; say('#admMsg', 'ok', name + (u.status === 'pending' ? ' onaylandı' : ' yetkileri kaydedildi') + ' (' + ids.length + ' dosya).');
+    } else if(act === 'role'){ await api('/admin/role', { tok: adminTok, json:{ name, role: u.role === 'approver' ? 'user' : 'approver' } }); say('#admMsg', 'ok', name + (u.role === 'approver' ? ' artık onaylayıcı değil.' : ' onaylayıcı yapıldı.')); }
+    else { await api('/admin/' + act, { tok: adminTok, json:{ name } }); say('#admMsg', 'ok', name + (act === 'reject' ? ' reddedildi.' : ' kaldırıldı.')); }
+  }catch(err){ say('#admMsg', 'err', err.message === 'forbidden' ? 'Bu işlem için yetkin yok.' : errText(err)); b.disabled = false; return; }
   loadAdmin(true);
 });
 $('#admRefresh').addEventListener('click', () => loadAdmin());
 
 $('#lockBtn').addEventListener('click', () => {
   try{ localStorage.removeItem(KEY_STORE); localStorage.removeItem(USER_STORE); sessionStorage.removeItem(TOK_STORE); }catch(e){}
-  ck = null; me = null; adminTok = null; admUsers = [];
+  ck = null; me = null; acc = null; adminTok = null; admUsers = []; admMe = null; editing = null;
   data = null; cur = null; sel.clear(); $('#list').innerHTML = ''; $('#viewer').hidden = true; $('#codeCard').hidden = true; $('#adminCard').hidden = true; $('#lockCard').hidden = false; setTab('login');
 });
 (async () => {
   try{ adminTok = sessionStorage.getItem(TOK_STORE); }catch(e){}
   let k = null, who = null; try{ k = localStorage.getItem(KEY_STORE); who = JSON.parse(localStorage.getItem(USER_STORE) || 'null'); }catch(e){}
   if(!k) return;
-  try{ await enter(b64(k), who, false); }
-  catch(e){ try{ localStorage.removeItem(KEY_STORE); localStorage.removeItem(USER_STORE); }catch(_){} }   // anahtar değiştiyse hatırlanan giriş geçersiz
+  try{
+    let access;
+    if(k.charAt(0) === '{'){ const j = JSON.parse(k); access = j.mk ? { mk: b64(j.mk) } : { items: j.items || {} }; }
+    else access = { mk: b64(k) };   // eski biçim: ana anahtar
+    await enter(access, who, false);
+  }catch(e){ try{ localStorage.removeItem(KEY_STORE); localStorage.removeItem(USER_STORE); }catch(_){} }
 })();
 }
 </script>
