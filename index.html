@@ -125,7 +125,17 @@ main.wide{max-width:1240px}
 .prow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
 .prow span{color:var(--muted)}
 .pgs{display:flex;flex-wrap:wrap;gap:4px}
-.pmenu .pf{display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--line)}
+.pmenu .pf{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.ppw{display:flex;flex-direction:column;gap:8px;padding:0 0 10px}
+.ppw input[type=password]{height:34px;width:100%;background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13px}
+.ppw input[type=password]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
+.pmenu #cMsg{display:block;padding-bottom:8px}
+.pmenu #cMsg:empty{display:none}
+.help h3{font-size:13.5px;font-weight:700;margin:16px 0 6px}
+.help ol,.help ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px;color:var(--ink-2)}
+.help p{margin:0;color:var(--ink-2)}
+.help b{color:var(--ink)}
+.help code{font:12px/1.4 var(--mono);background:var(--code-bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 .perm{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin:4px 0 6px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;margin-top:8px}
 .pgroup{display:flex;flex-direction:column;gap:3px}
@@ -155,7 +165,15 @@ main.wide{max-width:1240px}
     <div class="pmenu" id="profMenu" hidden role="menu">
       <div class="ph"><span class="avatar big" id="pAv"></span><div style="min-width:0"><div class="pn" id="pName"></div><div id="pRole"></div></div></div>
       <div class="pr" id="pRows"></div>
-      <div class="pf"><button class="btn small danger" id="lockBtn" type="button" title="Bu bilgisayarda hatırlanan giriş de silinir">Çıkış</button></div>
+      <form class="ppw" id="pwForm" hidden autocomplete="on">
+        <input type="text" id="cName" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+        <input type="password" id="cOld" placeholder="Şu anki şifre" autocomplete="current-password" aria-label="Şu anki şifre">
+        <input type="password" id="cNew" placeholder="Yeni şifre (en az 10 karakter)" autocomplete="new-password" aria-label="Yeni şifre">
+        <input type="password" id="cNew2" placeholder="Yeni şifre tekrar" autocomplete="new-password" aria-label="Yeni şifre tekrar">
+        <div class="row"><button class="btn small primary" type="submit">Kaydet</button><button class="btn small" type="button" id="pwCancel">Vazgeç</button></div>
+      </form>
+      <span class="msg" id="cMsg" aria-live="polite"></span>
+      <div class="pf"><button class="btn small" id="pwBtn" type="button">Şifre değiştir</button><button class="btn small danger" id="lockBtn" type="button" title="Bu bilgisayarda hatırlanan giriş de silinir">Çıkış</button></div>
     </div>
   </div>
 </header>
@@ -175,7 +193,7 @@ main.wide{max-width:1240px}
       <div class="hint">3–32 karakter: küçük harf, rakam, nokta, tire, alt çizgi (ör. ahmet.yilmaz)</div>
       <input type="password" id="rPw" placeholder="Şifre (en az 10 karakter)" autocomplete="new-password" aria-label="Şifre">
       <input type="password" id="rPw2" placeholder="Şifre tekrar" autocomplete="new-password" aria-label="Şifre tekrar">
-      <div class="hint">Şifren hiçbir yere gönderilmez; unutursan yeniden kayıt olman gerekir.</div>
+      <div class="hint">Şifren hiçbir yere gönderilmez. Unutursan onay verenden şifre sıfırlamasını iste; yetkilerin korunur.</div>
       <div class="row"><button class="btn primary" type="submit">Kayıt isteği gönder</button><span class="msg" id="rMsg" aria-live="polite"></span></div>
     </form>
   </section>
@@ -189,10 +207,12 @@ main.wide{max-width:1240px}
       <button class="nav" type="button" data-view="tool"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg><span>HTML araçları</span><span class="nc" id="nc-tool"></span></button>
       <div id="staffNav" hidden>
         <div class="sgrp">Yönetim</div>
-        <button class="nav" type="button" data-view="pending"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>Onay paneli</span><span class="cnt" id="panelCnt" hidden></span></button>
+        <button class="nav" type="button" data-view="pending" id="navPending"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>Onay paneli</span><span class="cnt" id="panelCnt" hidden></span></button>
         <button class="nav" type="button" data-view="presets" id="navPresets" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5l8 4.5 8-4.5"/></svg><span>Yetki paketleri</span><span class="nc" id="nc-presets"></span></button>
         <button class="nav" type="button" data-view="users"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.5a3 3 0 0 1 0 5.5M18 19a5 5 0 0 0-2.5-4.3"/></svg><span>Kullanıcılar</span><span class="nc" id="nc-users"></span></button>
       </div>
+      <div class="sgrp">Yardım</div>
+      <button class="nav" type="button" data-view="help"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7"/><path d="M12 17h.01"/></svg><span>Kurulum rehberi</span></button>
     </nav>
     <div class="content">
       <section class="card" id="codeCard">
@@ -213,10 +233,38 @@ main.wide{max-width:1240px}
       <section class="card" id="adminCard" hidden>
         <div class="row vhead"><div><h2 style="margin:0" id="admTitle">Onay paneli</h2><span class="sub" id="admInfo"></span></div><div class="spacer"></div>
           <button class="btn small" type="button" id="admRefresh">Yenile</button></div>
+        <form class="lock" id="admLogin" hidden autocomplete="on">
+          <div class="sub">Yönetim kısmı için şifreni bir kez daha gir. Bu sekmede 12 saat açık kalır.</div>
+          <input type="text" id="aName" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+          <input type="password" id="aPw" placeholder="Şifre" autocomplete="current-password" aria-label="Şifre">
+          <div class="row"><button class="btn primary" type="submit">Aç</button></div>
+        </form>
+        <div id="admBody">
         <div id="admPending"></div>
         <div id="admUsers"></div>
         <div id="admPresets"></div>
+        </div>
         <span class="msg" id="admMsg" aria-live="polite"></span>
+      </section>
+
+      <section class="card help" id="helpCard" hidden>
+        <h2 style="margin:0 0 8px">Kurulum rehberi</h2>
+        <h3>Bilgisayara ilk kurulum (bir kez)</h3>
+        <ol>
+          <li><b>Tampermonkey'i kur.</b> Chrome ya da Edge'in eklenti mağazasında "Tampermonkey" ara, tarayıcıya ekle.</li>
+          <li><b>Script izni ver.</b> Chrome'da adres çubuğuna <code>chrome://extensions</code> yaz → Tampermonkey → <b>Ayrıntılar</b> → <b>Kullanıcı komut dosyalarına izin ver</b>'i aç. Edge'de <code>edge://extensions</code> sayfasında aynı ayar; yoksa <b>Geliştirici modu</b>'nu aç. Bu kapalıysa hiçbir script çalışmaz.</li>
+          <li><b>Yükleyicileri indir.</b> Soldaki <b>Yükleyiciler</b>'den hepsini ya da seçtiklerini zip olarak indir. Zip'i açma.</li>
+          <li><b>Zip'i içe aktar.</b> Tampermonkey simgesi → <b>Kontrol Paneli</b> → <b>Yardımcı Araçlar</b> (Utilities) → <b>Zip</b> bölümünde dosyayı seç → <b>İçe aktar</b> / <b>Kur</b>.</li>
+          <li><b>Sayfayı yenile.</b> İlgili XSA9 sayfasını (Rodeo, Ledger…) aç. <b>api.github.com</b> için izin sorulursa <b>Her zaman izin ver</b>'i seç; script'ler oradan iner.</li>
+        </ol>
+        <h3>Güncelleme</h3>
+        <p>Yükleyicilerle kurulan script'ler kendiliğinden güncellenir; yeni sürüm gelince sol altta "güncellendi · Yenile" yazar. Beklemek istemezsen: Tampermonkey simgesi → script'in altındaki <b>Şimdi güncelle (GitHub)</b>.</p>
+        <h3>Çalışmıyorsa</h3>
+        <ul>
+          <li>Hiçbir script görünmüyorsa 2. adımdaki izni kontrol et, sonra tarayıcıyı kapatıp aç.</li>
+          <li>Aynı script iki kez görünüyorsa Tampermonkey'deki eski (elle kurulmuş) kopyayı kapat ya da sil. Ayarların eski kopyada kalıyorsa silmeden önce sor.</li>
+          <li>Yükleyicilerin içinde ekibe ait bir erişim anahtarı var; dosyaları ekip dışına gönderme.</li>
+        </ul>
       </section>
 
       <section class="card viewer" id="viewer" hidden>
@@ -233,7 +281,7 @@ main.wide{max-width:1240px}
 <script>
 {
 const $ = s => document.querySelector(s);
-const KEY_STORE = 'xsa9_portal_k', THEME_KEY = 'trb_rapor_araci_theme';
+const THEME_KEY = 'trb_rapor_araci_theme';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const toB64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -286,13 +334,14 @@ function show(d){
   setView(view);
 }
 let view = 'all';
-const VIEW_TXT = { all:'Araçlarım', loader:'Yükleyiciler', script:"Script'ler", tool:'HTML araçları', pending:'Onay paneli', users:'Kullanıcılar', presets:'Yetki paketleri' };
+const VIEW_TXT = { all:'Araçlarım', loader:'Yükleyiciler', script:"Script'ler", tool:'HTML araçları', pending:'Onay paneli', users:'Kullanıcılar', presets:'Yetki paketleri', help:'Kurulum rehberi' };
 const VIEW_SUB = { loader:'Tampermonkey\'e bir kez kurulur, script\'i kendiliğinden günceller', script:'Tampermonkey · elle güncellenir', tool:'Tarayıcıda açılan araçlar' };
 function setView(v){
   view = v;
   document.querySelectorAll('#side .nav').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   const adm = v === 'pending' || v === 'users' || v === 'presets';
-  $('#codeCard').hidden = adm; $('#adminCard').hidden = !adm;
+  $('#codeCard').hidden = adm || v === 'help'; $('#adminCard').hidden = !adm; $('#helpCard').hidden = v !== 'help';
+  if(v === 'help'){ $('#viewer').hidden = true; return; }
   if(adm){ $('#admTitle').textContent = VIEW_TXT[v]; $('#admPending').hidden = v !== 'pending'; $('#admUsers').hidden = v !== 'users'; $('#admPresets').hidden = v !== 'presets'; editing = null; $('#viewer').hidden = true; loadAdmin(); }
   else { $('#viewTitle').textContent = VIEW_TXT[v]; renderList(); }
 }
@@ -383,11 +432,24 @@ $('#viewer').addEventListener('click', e => {
 });
 $('#q').addEventListener('input', renderList);
 // ---- Kullanıcı girişi (arka uç: Cloudflare Worker; şifre ve kodlar oraya gitmez) ----
-const API = 'https://xsa9-portal.erenakdeniz642.workers.dev', ITER = 310000, USER_STORE = 'xsa9_portal_u', TOK_STORE = 'xsa9_portal_t';
+const API = 'https://xsa9-portal.erenakdeniz642.workers.dev', ITER = 310000, TOK_STORE = 'xsa9_portal_t', OLD_STORES = ['xsa9_portal_k', 'xsa9_portal_u'];
 const NAME_RE = /^[a-z0-9._-]{3,32}$/;
 const hexOf = u => [...new Uint8Array(u)].map(b => b.toString(16).padStart(2, '0')).join('');
 const te = new TextEncoder();
-let ck = null, me = null, adminTok = null;   // kodların anahtarı (bellekte), giriş yapan kişi, admin oturumu
+let me = null, adminTok = null, device = null;   // giriş yapan kişi, yönetim oturumu, bu bilgisayarın jetonu (hatırlanıyorsa)
+const setTok = t => { adminTok = t || null; try{ if(t) sessionStorage.setItem(TOK_STORE, t); else sessionStorage.removeItem(TOK_STORE); }catch(e){} };
+// "Hatırla": dosya anahtarları saklanmaz. IndexedDB'de yalnız { ad, jeton, gizli anahtar } durur; gizli anahtar dışa aktarılamaz
+// (tarayıcı içinden okunamaz, yalnız kullanılır). Yetkiler her açılışta sunucudan gelir.
+const devDb = fn => new Promise((ok, no) => {
+  const o = indexedDB.open('xsa9-portal', 1);
+  o.onupgradeneeded = () => o.result.createObjectStore('k');
+  o.onerror = () => no(o.error);
+  o.onsuccess = () => { const db = o.result, t = db.transaction('k', 'readwrite'), r = fn(t.objectStore('k')); t.oncomplete = () => { db.close(); ok(r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; };
+});
+const devLoad = () => devDb(s => s.get('dev')).catch(() => null);
+const devSave = d => devDb(s => s.put(d, 'dev'));
+const devClear = () => { device = null; return devDb(s => s.delete('dev')).catch(() => {}); };
+const newDevice = () => hexOf(crypto.getRandomValues(new Uint8Array(32)));
 async function api(path, opt){
   const o = Object.assign({ headers: {} }, opt || {});
   if(o.json){ o.method = o.method || 'POST'; o.body = JSON.stringify(o.json); o.headers['Content-Type'] = 'application/json'; delete o.json; }
@@ -423,16 +485,17 @@ async function grantFor(pubB64, raw){
   const iv = crypto.getRandomValues(new Uint8Array(12));
   return { epk: toB64(await crypto.subtle.exportKey('raw', eph.publicKey)), iv: toB64(iv), ct: toB64(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, k, raw)) };
 }
-async function openGrant(r, key){
-  const priv = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(r.iv) }, key, b64(r.encPriv));
-  const pk = await crypto.subtle.importKey('pkcs8', priv, { name:'ECDH', namedCurve:'P-256' }, false, ['deriveBits']);
-  const epk = await crypto.subtle.importKey('raw', b64(r.grant.epk), { name:'ECDH', namedCurve:'P-256' }, false, []);
+// Kişinin gizli anahtarı (şifresiyle açılır); döndürülen anahtar dışa aktarılamaz
+const privRaw = (r, key) => crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(r.iv) }, key, b64(r.encPriv));
+const privKey = raw => crypto.subtle.importKey('pkcs8', raw, { name:'ECDH', namedCurve:'P-256' }, false, ['deriveBits']);
+async function openGrant(grant, pk){
+  const epk = await crypto.subtle.importKey('raw', b64(grant.epk), { name:'ECDH', namedCurve:'P-256' }, false, []);
   const k = await hkdfKey(await crypto.subtle.deriveBits({ name:'ECDH', public:epk }, pk, 256));
-  return crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(r.grant.iv) }, k, b64(r.grant.ct));
+  return crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(grant.iv) }, k, b64(grant.ct));
 }
 const ERR = { net:'Sunucuya ulaşılamadı; bağlantını kontrol et.', bad_login:'Kullanıcı adı ya da şifre yanlış.', locked:'Çok fazla hatalı deneme; 15 dakika sonra tekrar dene.',
   name_taken:'Bu kullanıcı adı alınmış. Şifreni unuttuysan onay verenden şifre sıfırlamasını iste.', bad_name:'Kullanıcı adı uygun değil.',
-  unauthorized:'Admin oturumu sona erdi; çıkış yapıp yeniden gir.', too_many:'Şu an yeni kayıt alınamıyor.' };
+  unauthorized:'Yönetim oturumu sona erdi; şifreni yeniden gir.', slow:'Çok sık istek; bir dakika sonra tekrar dene.', too_many:'Şu an yeni kayıt alınamıyor.' };
 const say = (id, cls, t) => { const m = $(id); m.className = 'msg ' + cls; m.textContent = t; };
 const errText = e => ERR[e.message] || ('Bir sorun oldu (' + e.message + ').');
 function setTab(t){
@@ -449,14 +512,13 @@ function showWho(){
   pr.hidden = false;
   const nm = me ? me.name : 'Misafir', ini = nm.charAt(0).toLocaleUpperCase('tr');
   $('#profBtn').textContent = ini; $('#pAv').textContent = ini; $('#pName').textContent = nm;
-  $('#pRole').innerHTML = '<span class="badge' + (me && ROLE_TXT[me.role] ? ' adm' : '') + '">' + (me ? (ROLE_TXT[me.role] || 'kullanıcı') : 'eski giriş') + '</span>';
+  $('#pRole').innerHTML = '<span class="badge' + (me && ROLE_TXT[me.role] ? ' adm' : '') + '">' + (me ? (ROLE_TXT[me.role] || 'kullanıcı') : '') + '</span>';
   const gs = new Map(); data.files.forEach(f => { const g = groupOf(f); gs.set(g, (gs.get(g) || 0) + 1); });
-  let rem = false; try{ rem = !!localStorage.getItem(KEY_STORE); }catch(e){}
   const row = (k, v) => '<div class="prow"><span>' + k + '</span><b>' + v + '</b></div>';
   $('#pRows').innerHTML = row('Erişim', me && me.role === 'admin' ? 'Hepsi (' + data.files.length + ' dosya)' : data.files.length + ' / ' + (data.total || data.files.length) + ' dosya')
     + (gs.size ? '<div class="pgs">' + [...gs.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([g, n]) => '<span class="badge">' + esc(g) + ' ' + n + '</span>').join('') + '</div>' : '')
     + (me && me.approvedAt ? row('Onay', fmtT(me.approvedAt) + (me.approvedBy ? ' · ' + esc(me.approvedBy) : '')) : '')
-    + row('Bu bilgisayarda', rem ? 'hatırlanıyor' : 'hatırlanmıyor');
+    + row('Bu bilgisayarda', device ? 'hatırlanıyor' : 'hatırlanmıyor');
 }
 $('#profBtn').addEventListener('click', e => { e.stopPropagation(); const m = $('#profMenu'); m.hidden = !m.hidden; $('#profBtn').setAttribute('aria-expanded', String(!m.hidden)); });
 document.addEventListener('click', e => { if(!e.target.closest('#prof')){ $('#profMenu').hidden = true; $('#profBtn').setAttribute('aria-expanded', 'false'); } });
@@ -467,13 +529,23 @@ function accessFrom(buf){
   if(u.length === 32) return { mk: u };
   const j = JSON.parse(new TextDecoder().decode(u)); return { items: j.items || {} };
 }
-let acc = null;   // bu oturumdaki erişim (admin: mk; diğerleri: dosya anahtarları)
-async function enter(access, who, remember){
+let acc = null;   // bu oturumdaki erişim (admin: mk; diğerleri: dosya anahtarları); yalnız bellekte
+const isStaff = () => !!me && (me.role === 'admin' || me.role === 'approver');
+const whoOf = (name, r) => ({ name, role: r.role, approvedAt: r.approvedAt || null, approvedBy: r.approvedBy || null });
+async function enter(access, who, pending){
   const d = await openWithAccess(access);
   acc = access.mk ? access : { items: d.keys }; me = who;
-  if(remember){ try{ localStorage.setItem(KEY_STORE, JSON.stringify(access.mk ? { v:2, mk: toB64(access.mk) } : { v:2, items: d.keys })); if(who) localStorage.setItem(USER_STORE, JSON.stringify(who)); }catch(e){} }
+  if(!isStaff()) setTok(null);
+  $('#staffNav').hidden = !isStaff();
   show(d); showWho();
-  if(adminTok) loadAdmin();
+  if(adminTok) loadAdmin(); else if(isStaff()){ $('#panelCnt').hidden = !pending; $('#panelCnt').textContent = pending || ''; }
+}
+// Şifreyle giriş (giriş ekranı ve yönetim kutusu)
+async function pwLogin(name, pw, dev){
+  const { salt } = await api('/salt?name=' + encodeURIComponent(name));
+  const { key, auth } = await pwDerive(pw, salt);
+  const r = await api('/login', { json: Object.assign({ name, auth }, dev ? { device: dev } : {}) });
+  return { r, key, auth };
 }
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -482,16 +554,51 @@ $('#loginForm').addEventListener('submit', async e => {
   if(!NAME_RE.test(name)){ say('#lMsg', 'err', ERR.bad_login); return; }
   const btn = e.submitter || $('#loginForm button[type=submit]'); btn.disabled = true; say('#lMsg', 'info', 'Giriş yapılıyor…');
   try{
-    const { salt } = await api('/salt?name=' + encodeURIComponent(name));
-    const { key, auth } = await pwDerive(pw, salt);
-    const r = await api('/login', { json:{ name, auth } });
+    const dev = $('#lRemember').checked ? newDevice() : null;
+    const { r, key } = await pwLogin(name, pw, dev);
     if(r.status === 'reset'){ say('#lMsg', 'err', r.expired ? 'Şifren sıfırlanmış ama yenileme süresi dolmuş; onay verenle görüş.' : 'Şifren sıfırlandı. "Kayıt ol" sekmesinden aynı kullanıcı adıyla yeni şifreni belirle.'); return; }
     if(r.status !== 'active'){ say('#lMsg', 'info', 'Kaydın admin onayı bekliyor.'); return; }
-    let access; try{ access = accessFrom(await openGrant(r, key)); }catch(err){ throw new Error('grant'); }
-    if(r.token){ adminTok = r.token; try{ sessionStorage.setItem(TOK_STORE, r.token); }catch(err){} }
+    let access, pk; try{ pk = await privKey(await privRaw(r, key)); access = accessFrom(await openGrant(r.grant, pk)); }catch(err){ throw new Error('grant'); }
+    setTok(r.token);
+    if(dev){ try{ await devSave({ name, token: dev, pk }); device = dev; }catch(err){ device = null; } }
     $('#lPw').value = ''; say('#lMsg', 'info', '');
-    await enter(access, { name, role: r.role, approvedAt: r.approvedAt || null, approvedBy: r.approvedBy || null }, $('#lRemember').checked);
+    await enter(access, whoOf(name, r));
   }catch(err){ say('#lMsg', 'err', err.message === 'grant' ? 'Erişim anahtarın açılamadı; admin ile görüş.' : errText(err)); }
+  finally{ btn.disabled = false; }
+});
+// Yönetim kutusu: hatırlanan girişte (ya da yeni sekmede) yönetim için şifre
+$('#admLogin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('#aPw').value, btn = $('#admLogin button[type=submit]'); if(!pw || !me) return;
+  btn.disabled = true; say('#admMsg', 'info', 'Açılıyor…');
+  try{
+    const { r } = await pwLogin(me.name, pw);
+    if(r.status !== 'active' || !r.token) throw new Error('forbidden');
+    setTok(r.token); $('#aPw').value = ''; await loadAdmin();
+  }catch(err){ say('#admMsg', 'err', err.message === 'bad_login' ? 'Şifre yanlış.' : err.message === 'forbidden' ? 'Bu hesabın yönetim yetkisi yok.' : errText(err)); }
+  finally{ btn.disabled = false; }
+});
+// Şifre değiştirme: gizli anahtar tarayıcıda yeni şifreyle yeniden kilitlenir, yetkiler değişmez; diğer bilgisayarlardaki oturumlar kapanır
+const pwPane = on => { $('#pwForm').hidden = !on; $('#pwBtn').hidden = on; ['#cOld', '#cNew', '#cNew2'].forEach(i => { $(i).value = ''; }); if(on){ $('#cName').value = me ? me.name : ''; say('#cMsg', 'info', ''); $('#cOld').focus(); } };
+$('#pwBtn').addEventListener('click', () => pwPane(true));
+$('#pwCancel').addEventListener('click', () => { pwPane(false); say('#cMsg', 'info', ''); });
+$('#pwForm').addEventListener('submit', async e => {
+  e.preventDefault(); if(!me) return;
+  const old = $('#cOld').value, nw = $('#cNew').value;
+  if(!old){ say('#cMsg', 'err', 'Şu anki şifreni yaz.'); return; }
+  if(nw.length < 10){ say('#cMsg', 'err', 'Yeni şifre en az 10 karakter olmalı.'); return; }
+  if(nw !== $('#cNew2').value){ say('#cMsg', 'err', 'Yeni şifreler aynı değil.'); return; }
+  if(nw === old){ say('#cMsg', 'err', 'Yeni şifre eskisiyle aynı.'); return; }
+  const btn = $('#pwForm button[type=submit]'); btn.disabled = true; say('#cMsg', 'info', 'Kaydediliyor…');
+  try{
+    const { r, key, auth } = await pwLogin(me.name, old);
+    if(r.status !== 'active') throw new Error('bad_login');
+    const raw = await privRaw(r, key), salt = toB64(crypto.getRandomValues(new Uint8Array(16))), n = await pwDerive(nw, salt), iv = crypto.getRandomValues(new Uint8Array(12));
+    const encPriv = toB64(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, n.key, raw));
+    const out = await api('/password', { json: Object.assign({ name: me.name, auth, newAuth: n.auth, salt, iv: toB64(iv), encPriv }, device ? { device } : {}) });
+    if(out.token) setTok(out.token);
+    pwPane(false); say('#cMsg', 'ok', 'Şifren değişti. Diğer bilgisayarlardaki girişlerin kapandı.');
+  }catch(err){ say('#cMsg', 'err', err.message === 'bad_login' ? 'Şu anki şifren yanlış.' : errText(err)); }
   finally{ btn.disabled = false; }
 });
 $('#regForm').addEventListener('submit', async e => {
@@ -520,7 +627,8 @@ const siteOf = f => f.kind === 'tool' ? 'Genel' : ((f.name.split(' - ')[0] || 'D
 const shortName = f => f.kind === 'tool' ? f.name : (f.name.split(' - ').slice(1).join(' - ') || f.name);
 function groupsBy(files, fn){ const m = new Map(); files.forEach(f => { const g = fn(f); if(!m.has(g)) m.set(g, []); m.get(g).push(f); }); return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')); }
 // Seçim kuralı: '*' hepsi · 'tür:*' o türün hepsi · 'tür:site' (ör. loader:Rodeo) · eski biçim 'site' (her tür) · i: tek dosyalar
-const specHas = (spec, f) => { const g = (spec && spec.g) || []; return g.includes('*') || g.includes(f.kind + ':*') || g.includes(f.kind + ':' + siteOf(f)) || g.includes(groupOf(f)) || ((spec && spec.i) || []).includes(f.id); };
+// x: hariç tutulanlar ('*' ile: "yeni eklenenler de verilsin, şunlar hariç")
+const specHas = (spec, f) => { const g = (spec && spec.g) || []; if(((spec && spec.x) || []).includes(f.id)) return false; return g.includes('*') || g.includes(f.kind + ':*') || g.includes(f.kind + ':' + siteOf(f)) || g.includes(groupOf(f)) || ((spec && spec.i) || []).includes(f.id); };
 const idsForSpec = spec => catalog().filter(f => specHas(spec, f)).map(f => f.id).sort();
 const isAdm = () => admMe && admMe.role === 'admin';
 // Onaylayıcı yalnız kendi dosyalarını verebilir; kendinden geniş yetkili kişiye ve onaylayıcılara dokunamaz
@@ -534,7 +642,7 @@ function permSummary(u){
   if(u.role === 'admin') return 'Hepsi';
   if(!u.ids) return '<span class="badge wait">eski erişim: hepsi</span> <span class="hint">Yetkiler\'den seçip kaydet</span>';
   const ids = u.ids; if(!ids.length) return '<span class="hint">Yetki yok</span>';
-  return ids.length + ' dosya · ' + kindSummary(ids) + (presetOf(u) ? ' <span class="badge adm">' + esc(presetOf(u).name) + '</span>' : '');
+  return ids.length + ' dosya · ' + kindSummary(ids) + (((u.spec && u.spec.g) || []).includes('*') ? ' <span class="hint">+ yeni eklenenler</span>' : '') + (presetOf(u) ? ' <span class="badge adm">' + esc(presetOf(u).name) + '</span>' : '');
 }
 function kindSummary(ids){
   const byId = new Map(catalog().map(f => [f.id, f])), c = {};
@@ -544,14 +652,16 @@ function kindSummary(ids){
 // Kişinin yetkisi bir paketle birebir aynıysa o paket
 const presetOf = u => { const ids = (u.ids || []).slice().sort().join(); return ids ? presets.find(p => idsForSpec(p.spec).join() === ids) : null; };
 async function loadAdmin(keep){
-  if(!adminTok) return;
-  $('#staffNav').hidden = false; if(keep !== true) say('#admMsg', 'info', '');
+  if(!isStaff()) return;
+  const lock = on => { $('#admLogin').hidden = !on; $('#admBody').hidden = on; $('#admRefresh').hidden = on; $('#navPresets').hidden = me.role !== 'admin'; if(on){ $('#aName').value = me.name; $('#admInfo').textContent = ''; } };
+  if(keep !== true) say('#admMsg', 'info', '');
+  lock(!adminTok); if(!adminTok) return;
   try{
     const r = await api('/admin/users', { tok: adminTok }); admUsers = r.users || []; admMe = r.me;
     presets = (await api('/admin/presets', { tok: adminTok })).presets;
     if(presets === null){ presets = isAdm() ? seedPresets() : []; if(isAdm() && presets.length) await savePresets(); }
   }
-  catch(err){ say('#admMsg', 'err', errText(err)); if(err.message === 'unauthorized'){ adminTok = null; try{ sessionStorage.removeItem(TOK_STORE); }catch(e){} } return; }
+  catch(err){ say('#admMsg', 'err', errText(err)); if(err.message === 'unauthorized'){ setTok(null); lock(true); } return; }
   $('#navPresets').hidden = !isAdm(); $('#nc-presets').textContent = presets.length || '';
   if(isAdm()) await syncGroups();
   renderAdmin();
@@ -577,14 +687,14 @@ function renderAdmin(){
     ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> ${u.renew ? '<span class="badge adm">şifre yeniledi</span>' : '<span class="badge wait">bekliyor</span>'}</td><td>${fmtT(u.at)}</td><td class="a">${u.renew && !canEdit(u) ? '<span class="hint">Yalnız admin onaylayabilir</span>' : `<button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button>`
       + (u.renew && u.ids && canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkileri değiştir</button><button class="btn small primary" type="button" data-u="reapprove" data-n="${esc(u.name)}">Aynı yetkilerle onayla</button>` : u.renew && !canEdit(u) ? '' : `<button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button>`)}</td></tr>${editing === 'u:' + u.name ? '<tr><td colspan="3">' + userEditor(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
     : '<div class="sub">Bekleyen kayıt isteği yok.</div>');
-  $('#admUsers').innerHTML = '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th></th></tr></thead><tbody>' + act.map(u => {
+  $('#admUsers').innerHTML = '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th>Son giriş</th><th></th></tr></thead><tbody>' + act.map(u => {
     const rs = u.status === 'reset';
     const btns = (canEdit(u) && rs ? `<button class="btn small" type="button" data-u="unreset" data-n="${esc(u.name)}" title="Eski şifresi yeniden geçerli olur">Sıfırlamayı iptal</button>` : '')
       + (canEdit(u) && !rs ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkiler</button><button class="btn small" type="button" data-u="reset" data-n="${esc(u.name)}">Şifre sıfırla</button>` : '')
       + (isAdm() && u.role !== 'admin' ? `<button class="btn small" type="button" data-u="role" data-n="${esc(u.name)}">${u.role === 'approver' ? 'Onaylayıcılığı al' : 'Onaylayıcı yap'}</button><button class="btn small danger" type="button" data-u="remove" data-n="${esc(u.name)}">Kaldır</button>` : '');
     const rsTxt = rs ? ' <span class="badge wait" title="Sıfırlayan: ' + esc(u.reset.by || '') + '">' + (u.reset.until < Date.now() ? 'sıfırlama süresi doldu' : 'şifre sıfırlandı · ' + fmtT(u.reset.until) + '\'e kadar') + '</span>' : '';
-    return `<tr><td><b>${esc(u.name)}</b>${ROLE_TXT[u.role] ? ' <span class="badge adm">' + ROLE_TXT[u.role] + '</span>' : ''}${rsTxt}</td><td>${permSummary(u)}</td><td>${fmtT(u.approvedAt)}${u.approvedBy ? ' <span class="hint">· ' + esc(u.approvedBy) + '</span>' : ''}</td><td class="a">${btns}</td></tr>`
-      + (editing === 'u:' + u.name ? '<tr><td colspan="4">' + userEditor(u) + '</td></tr>' : '');
+    return `<tr><td><b>${esc(u.name)}</b>${ROLE_TXT[u.role] ? ' <span class="badge adm">' + ROLE_TXT[u.role] + '</span>' : ''}${rsTxt}</td><td>${permSummary(u)}</td><td>${fmtT(u.approvedAt)}${u.approvedBy ? ' <span class="hint">· ' + esc(u.approvedBy) + '</span>' : ''}</td><td style="white-space:nowrap">${u.seen ? fmtT(u.seen) : '—'}</td><td class="a">${btns}</td></tr>`
+      + (editing === 'u:' + u.name ? '<tr><td colspan="5">' + userEditor(u) + '</td></tr>' : '');
   }).join('') + '</tbody></table>';
   if(isAdm()) renderPresets(); else $('#admPresets').innerHTML = '';
   syncEditorState();
@@ -593,8 +703,8 @@ function renderAdmin(){
 function seedPresets(){
   const cat = catalog(), sefN = ['Rodeo - Dwell Monitor (Şef)', 'Ledger - Adet Takip'];
   const sef = cat.filter(f => sefN.includes(f.name)).map(f => f.id);
-  const flow = cat.filter(f => f.kind !== 'tool' && !sefN.includes(f.name) && siteOf(f) !== 'AFT-X').map(f => f.id);
-  return [{ id:'sef', name:'Şef', builtin:true, spec:{ g:[], i:sef } }, { id:'flow', name:'Flow', builtin:true, spec:{ g:['tool:*'], i:flow } }];
+  const notFlow = cat.filter(f => sefN.includes(f.name) || siteOf(f) === 'AFT-X').map(f => f.id);
+  return [{ id:'sef', name:'Şef', builtin:true, spec:{ g:[], i:sef } }, { id:'flow', name:'Flow', builtin:true, spec:{ g:['*'], i:[], x:notFlow } }];
 }
 async function savePresets(){ await api('/admin/presets', { tok: adminTok, json:{ presets: presets.map(p => ({ id:p.id, name:p.name, spec:p.spec, builtin:!!p.builtin })) } }); }
 // Yetki seçici: türe göre (Yükleyiciler / Script'ler / HTML araçları), içinde siteye göre (Rodeo, Ledger…).
@@ -602,8 +712,8 @@ async function savePresets(){ await api('/admin/presets', { tok: adminTok, json:
 function editorHtml(t){
   const cat = catalog(), on = f => t.ids.has(f.id) || specHas(t.spec, f);
   const head = t.mode === 'preset'
-    ? `<div class="row" style="margin-bottom:8px"><input type="text" class="pname" value="${esc(t.pname || '')}" placeholder="Paket adı (ör. Şef)" maxlength="40" aria-label="Paket adı"><span class="hint">Türün ya da sitenin tümü seçiliyse oraya ileride eklenen dosyalar da pakete girer.</span></div>`
-    : `<div class="row" style="margin-bottom:6px"><b>${esc(t.title)} · yetkiler</b><span class="hint">${isAdm() ? 'Türün ya da sitenin tümü seçiliyse oraya ileride eklenen dosyalar da kendiliğinden verilir.' : 'Yalnız kendi yetkili olduğun dosyaları verebilirsin.'}</span></div>`
+    ? `<div class="row" style="margin-bottom:8px"><input type="text" class="pname" value="${esc(t.pname || '')}" placeholder="Paket adı (ör. Şef)" maxlength="40" aria-label="Paket adı"><span class="hint">Bir türün ya da sitenin tümünü seçersen oraya sonradan eklenenler de pakete girer.</span></div>`
+    : `<div class="row" style="margin-bottom:6px"><b>${esc(t.title)} · yetkiler</b><span class="hint">${isAdm() ? 'Bir türün ya da sitenin tümünü seçersen oraya sonradan eklenenler de verilir.' : 'Yalnız kendi yetkili olduğun dosyaları verebilirsin.'}</span></div>`
       + (presets.length ? `<div class="pchips"><span class="hint">Paket uygula:</span>${presets.map(p => `<button class="btn small chip" type="button" data-u="apply" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>` : '');
   const secs = KINDS.map(([k, lbl]) => {
     const fs = cat.filter(f => f.kind === k); if(!fs.length) return '';
@@ -615,13 +725,14 @@ function editorHtml(t){
   const foot = t.mode === 'preset'
     ? `<button class="btn small" type="button" data-u="cancel">Vazgeç</button><button class="btn small primary" type="button" data-u="psave" data-p="${esc(t.key.slice(2))}">Paketi kaydet</button>`
     : `<button class="btn small" type="button" data-u="cancel">Vazgeç</button>${isAdm() ? '<button class="btn small" type="button" data-u="asPreset" title="Bu seçimi adıyla yeni paket olarak sakla">Paket olarak kaydet</button>' : ''}<button class="btn small primary" type="button" data-u="save" data-n="${esc(t.title)}">${t.pending ? 'Onayla' : 'Kaydet'}</button>`;
-  return `<div class="perm" data-key="${esc(t.key)}">${head}<label class="selall"><input type="checkbox" data-pall="1"> Tümü</label>${secs}<div class="row" style="margin-top:10px">${foot}<span class="hint" id="permCount"></span></div></div>`;
+  return `<div class="perm" data-key="${esc(t.key)}">${head}<div class="row"><label class="selall"><input type="checkbox" data-pall="1"> Tümü</label><div class="spacer"></div>${isAdm() ? `<label class="selall" title="İşaretsiz bıraktıkların hariç, portala sonradan eklenen her dosya da verilir"><input type="checkbox" data-pnew="1"${((t.spec && t.spec.g) || []).includes('*') ? ' checked' : ''}> Yeni eklenen dosyalar da verilsin</label>` : ''}</div>${secs}<div class="row" style="margin-top:10px">${foot}<span class="hint" id="permCount"></span></div></div>`;
 }
 const userEditor = u => editorHtml({ key:'u:' + u.name, title:u.name, ids:new Set(u.ids || []), spec:u.spec, mode:'user', pending:u.status === 'pending' });
 // Editördeki seçim → kimlikler + seçim kuralı (admin: tür/site tümüyse kural, kalanlar tek tek; onaylayıcı: hep tek tek)
 function editorSel(ed){
   const ids = [...ed.querySelectorAll('[data-pi]:checked')].map(x => x.dataset.pi).sort();
   if(!isAdm()) return { ids, spec:{ g:[], i:ids } };
+  if(ed.querySelector('[data-pnew]').checked) return { ids, spec:{ g:['*'], i:[], x: catalog().map(f => f.id).filter(id => !ids.includes(id)).sort() } };
   const g = [], covered = new Set();
   KINDS.forEach(([k]) => {
     const items = [...ed.querySelectorAll('[data-pi][data-k="' + k + '"]')]; if(!items.length) return;
@@ -671,6 +782,7 @@ $('#adminCard').addEventListener('click', async e => {
     const p = presets.find(x => x.id === b.dataset.p), ed = b.closest('.perm'); if(!p) return;
     const byId = new Map(catalog().map(f => [f.id, f]));
     ed.querySelectorAll('[data-pi]').forEach(x => { const f = byId.get(x.dataset.pi); x.checked = !!f && specHas(p.spec, f); });
+    const pn = ed.querySelector('[data-pnew]'); if(pn) pn.checked = (p.spec.g || []).includes('*');
     syncEditorState(); return;
   }
   if(act === 'pdel'){
@@ -714,22 +826,31 @@ $('#adminCard').addEventListener('click', async e => {
 });
 $('#admRefresh').addEventListener('click', () => loadAdmin());
 
-$('#lockBtn').addEventListener('click', () => {
-  try{ localStorage.removeItem(KEY_STORE); localStorage.removeItem(USER_STORE); sessionStorage.removeItem(TOK_STORE); }catch(e){}
-  ck = null; me = null; acc = null; adminTok = null; admUsers = []; admMe = null; editing = null;
-  data = null; cur = null; sel.clear(); $('#list').innerHTML = ''; $('#viewer').hidden = true; $('#app').hidden = true; $('#lockCard').hidden = false; setTab('login');
+async function leave(tell){
+  const d = await devLoad();
+  if(tell && (d || adminTok)) api('/logout', { tok: adminTok || undefined, json:{ name: (d && d.name) || (me && me.name) || '', device: d ? d.token : '' } }).catch(() => {});
+  await devClear(); setTok(null);
+  me = null; acc = null; admUsers = []; admMe = null; editing = null; presets = [];
+  data = null; cur = null; sel.clear(); $('#list').innerHTML = ''; $('#admPending').innerHTML = $('#admUsers').innerHTML = $('#admPresets').innerHTML = ''; $('#vCode').textContent = '';
+  $('#viewer').hidden = true; $('#app').hidden = true; $('#lockCard').hidden = false; setTab('login'); pwPane(false); say('#cMsg', 'info', '');
   $('#staffNav').hidden = true; view = 'all'; document.querySelector('main').classList.remove('wide'); showWho();
-});
+}
+$('#lockBtn').addEventListener('click', () => leave(true));
 (async () => {
-  try{ adminTok = sessionStorage.getItem(TOK_STORE); }catch(e){}
-  let k = null, who = null; try{ k = localStorage.getItem(KEY_STORE); who = JSON.parse(localStorage.getItem(USER_STORE) || 'null'); }catch(e){}
-  if(!k) return;
+  // Eski sürümün tarayıcıda açık tuttuğu anahtarlar silinir
+  let old = false; try{ OLD_STORES.forEach(k => { if(localStorage.getItem(k) !== null){ old = true; localStorage.removeItem(k); } }); }catch(e){}
+  const d = await devLoad();
+  if(!d){ if(old) say('#lMsg', 'info', 'Portal güncellendi; bir kez yeniden giriş yapman gerekiyor.'); return; }
+  say('#lMsg', 'info', 'Açılıyor…'); $('#lName').value = d.name; $('#lRemember').checked = true;
   try{
-    let access;
-    if(k.charAt(0) === '{'){ const j = JSON.parse(k); access = j.mk ? { mk: b64(j.mk) } : { items: j.items || {} }; }
-    else access = { mk: b64(k) };   // eski biçim: ana anahtar
-    await enter(access, who, false);
-  }catch(e){ try{ localStorage.removeItem(KEY_STORE); localStorage.removeItem(USER_STORE); }catch(_){} }
+    const r = await api('/session', { json:{ name: d.name, device: d.token } });
+    device = d.token; try{ adminTok = sessionStorage.getItem(TOK_STORE); }catch(e){}
+    let access; try{ access = accessFrom(await openGrant(r.grant, d.pk)); }catch(e){ throw new Error('session'); }
+    say('#lMsg', 'info', ''); await enter(access, whoOf(d.name, r), r.pending);
+  }catch(e){
+    if(e.message === 'session'){ await devClear(); setTok(null); say('#lMsg', 'err', 'Bu bilgisayardaki oturumun kapanmış; yeniden giriş yap.'); }
+    else say('#lMsg', 'err', e.message === 'net' ? 'Sunucuya ulaşılamadı; bağlantını kontrol edip sayfayı yenile.' : errText(e));
+  }
 })();
 }
 </script>
