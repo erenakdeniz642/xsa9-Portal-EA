@@ -143,6 +143,7 @@ main.wide{max-width:1240px}
 .pg{font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer}
 .pi{display:flex;align-items:center;gap:6px;padding-left:20px;font-size:12.5px;cursor:pointer}
 .pi .badge{font-size:10px;padding:0 6px}
+.pfoot{position:sticky;bottom:0;z-index:2;margin:10px -14px -12px;padding:10px 14px;background:var(--card);border-top:1px solid var(--line);border-radius:0 0 var(--radius-sm) var(--radius-sm)}
 .psec{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
 .pk{font-weight:800;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13.5px}
 .pi.flat{padding-left:0}
@@ -343,7 +344,7 @@ function setView(v){
   const adm = v === 'pending' || v === 'users' || v === 'presets';
   $('#codeCard').hidden = adm || v === 'help'; $('#adminCard').hidden = !adm; $('#helpCard').hidden = v !== 'help';
   if(v === 'help'){ $('#viewer').hidden = true; return; }
-  if(adm){ $('#admTitle').textContent = VIEW_TXT[v]; $('#admPending').hidden = v !== 'pending'; $('#admUsers').hidden = v !== 'users'; $('#admPresets').hidden = v !== 'presets'; editing = null; $('#viewer').hidden = true; loadAdmin(); }
+  if(adm){ $('#admTitle').textContent = VIEW_TXT[v]; $('#admPending').hidden = v !== 'pending'; $('#admUsers').hidden = v !== 'users'; $('#admPresets').hidden = v !== 'presets'; editing = null; retry = null; $('#viewer').hidden = true; loadAdmin(); }
   else { $('#viewTitle').textContent = VIEW_TXT[v]; renderList(); }
 }
 document.getElementById('side').addEventListener('click', e => { const b = e.target.closest('.nav'); if(b) setView(b.dataset.view); });
@@ -592,7 +593,8 @@ $('#admLogin').addEventListener('submit', async e => {
   try{
     const { r } = await pwLogin(me.name, pw);
     if(r.status !== 'active' || !r.token) throw new Error('forbidden');
-    setTok(r.token); $('#aPw').value = ''; await loadAdmin();
+    setTok(r.token); $('#aPw').value = ''; const fn = retry; retry = null;
+    if(fn){ lock(false); await act1(fn); if(adminTok) await loadAdmin(true); } else await loadAdmin();
   }catch(err){ if(isWait(err)) startWait('#admMsg', btn, err); else say('#admMsg', 'err', err.message === 'bad_login' ? 'Şifre yanlış.' : err.message === 'forbidden' ? 'Bu hesabın yönetim yetkisi yok.' : errText(err)); }
   finally{ btn.disabled = !!waits['#admMsg']; }
 });
@@ -669,9 +671,20 @@ function kindSummary(ids){
 }
 // Kişinin yetkisi bir paketle birebir aynıysa o paket
 const presetOf = u => { const ids = (u.ids || []).slice().sort().join(); return ids ? presets.find(p => idsForSpec(p.spec).join() === ids) : null; };
+const lock = on => { $('#admLogin').hidden = !on; $('#admBody').hidden = on; $('#admRefresh').hidden = on; if(on){ $('#aName').value = me.name; $('#admInfo').textContent = ''; } };
+// Yönetim işlemi: oturumun süresi dolduysa şifre istenir, şifre girilince işlem kendiliğinden tamamlanır. true: yapıldı
+let retry = null;
+const edErr = t => { const p = $('#permMsg'); if(p){ p.textContent = t; say('#admMsg', 'info', ''); } else say('#admMsg', 'err', t); };   // seçici açıksa hata düğmenin yanında görünsün
+async function act1(fn){
+  try{ await fn(); return true; }
+  catch(err){
+    if(err.message === 'unauthorized'){ setTok(null); retry = fn; lock(true); say('#admMsg', 'err', 'Yönetim oturumunun süresi doldu. Şifreni gir; işlem kaldığı yerden devam eder.'); $('#aPw').focus(); return false; }
+    const t = err.message === 'forbidden' ? 'Bu işlem için yetkin yok.' : errText(err);
+    edErr(t); return false;
+  }
+}
 async function loadAdmin(keep){
   if(!isStaff()) return;
-  const lock = on => { $('#admLogin').hidden = !on; $('#admBody').hidden = on; $('#admRefresh').hidden = on; if(on){ $('#aName').value = me.name; $('#admInfo').textContent = ''; } };
   if(keep !== true) say('#admMsg', 'info', '');
   lock(!adminTok); if(!adminTok) return;
   try{
@@ -698,16 +711,19 @@ async function syncGroups(){
   }
   if(n) say('#admMsg', 'ok', n + ' kullanıcının grup yetkisi yeni dosyalarla güncellendi.');
 }
+// Yetki seçici açıkken satırdaki düğmeler: seçimi onaylar / kaydeder (aynı düğmeye ikinci basış seçimi kapatmasın)
+const rowBtns = (u, txt) => `<button class="btn small" type="button" data-u="cancel">Vazgeç</button><button class="btn small primary" type="button" data-u="save" data-n="${esc(u.name)}">${txt}</button>`;
 function renderAdmin(){
+  const old = document.querySelector('#adminCard .perm'), was = old && { key: old.dataset.key, on: new Set([...old.querySelectorAll('[data-pi]:checked')].map(x => x.dataset.pi)), pn: (old.querySelector('[data-pnew]') || {}).checked, name: (old.querySelector('.pname') || {}).value };
   const pend = admUsers.filter(u => u.status === 'pending').sort((a, b) => a.at - b.at), act = admUsers.filter(u => u.status === 'active' || u.status === 'reset').sort((a, b) => a.name.localeCompare(b.name));
   $('#admInfo').textContent = isAdm() ? act.length + ' kullanıcı' + (pend.length ? ' · ' + pend.length + ' onay bekliyor' : '') : (pend.length ? pend.length + ' onay bekliyor · ' : '') + 'yalnız kendi yetkili olduğun dosyaları verebilirsin';
   $('#admPending').innerHTML = (pend.length
-    ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> ${u.renew ? '<span class="badge adm">şifre yeniledi</span>' : '<span class="badge wait">bekliyor</span>'}</td><td>${fmtT(u.at)}</td><td class="a">${u.renew && !canEdit(u) ? '<span class="hint">Yalnız admin onaylayabilir</span>' : `<button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button>`
-      + (u.renew && u.ids && canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkileri değiştir</button><button class="btn small primary" type="button" data-u="reapprove" data-n="${esc(u.name)}">Aynı yetkilerle onayla</button>` : u.renew && !canEdit(u) ? '' : `<button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button>`)}</td></tr>${editing === 'u:' + u.name ? '<tr><td colspan="3">' + userEditor(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
+    ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> ${u.renew ? '<span class="badge adm">şifre yeniledi</span>' : '<span class="badge wait">bekliyor</span>'}</td><td>${fmtT(u.at)}</td><td class="a">${editing === 'u:' + u.name ? rowBtns(u, 'Onayla') : u.renew && !canEdit(u) ? '<span class="hint">Yalnız admin onaylayabilir</span>' : `<button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button>`
+      + (editing === 'u:' + u.name ? '' : u.renew && u.ids && canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkileri değiştir</button><button class="btn small primary" type="button" data-u="reapprove" data-n="${esc(u.name)}">Aynı yetkilerle onayla</button>` : u.renew && !canEdit(u) ? '' : `<button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button>`)}</td></tr>${editing === 'u:' + u.name ? '<tr><td colspan="3">' + userEditor(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
     : '<div class="sub">Bekleyen kayıt isteği yok.</div>');
   $('#admUsers').innerHTML = !isAdm() ? '' : '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th>Son giriş</th><th></th></tr></thead><tbody>' + act.map(u => {
     const rs = u.status === 'reset';
-    const btns = (canEdit(u) && rs ? `<button class="btn small" type="button" data-u="unreset" data-n="${esc(u.name)}" title="Eski şifresi yeniden geçerli olur">Sıfırlamayı iptal</button>` : '')
+    const btns = editing === 'u:' + u.name ? rowBtns(u, 'Kaydet') : (canEdit(u) && rs ? `<button class="btn small" type="button" data-u="unreset" data-n="${esc(u.name)}" title="Eski şifresi yeniden geçerli olur">Sıfırlamayı iptal</button>` : '')
       + (canEdit(u) && !rs ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkiler</button><button class="btn small" type="button" data-u="reset" data-n="${esc(u.name)}">Şifre sıfırla</button>` : '')
       + (isAdm() && u.role !== 'admin' ? `<button class="btn small" type="button" data-u="role" data-n="${esc(u.name)}">${u.role === 'approver' ? 'Onaylayıcılığı al' : 'Onaylayıcı yap'}</button><button class="btn small danger" type="button" data-u="remove" data-n="${esc(u.name)}">Kaldır</button>` : '');
     const rsTxt = rs ? ' <span class="badge wait" title="Sıfırlayan: ' + esc(u.reset.by || '') + '">' + (u.reset.until < Date.now() ? 'sıfırlama süresi doldu' : 'şifre sıfırlandı · ' + fmtT(u.reset.until) + '\'e kadar') + '</span>' : '';
@@ -715,6 +731,12 @@ function renderAdmin(){
       + (editing === 'u:' + u.name ? '<tr><td colspan="5">' + userEditor(u) + '</td></tr>' : '');
   }).join('') + '</tbody></table>';
   if(isAdm()) renderPresets(); else $('#admPresets').innerHTML = '';
+  // Arka planda yenilenince (Yenile, paket kaydı…) açık seçicideki işaretler kaybolmasın
+  const ed = document.querySelector('#adminCard .perm');
+  if(ed && was && was.key === ed.dataset.key){
+    ed.querySelectorAll('[data-pi]').forEach(x => { x.checked = was.on.has(x.dataset.pi); });
+    const pn = ed.querySelector('[data-pnew]'), nm = ed.querySelector('.pname'); if(pn) pn.checked = !!was.pn; if(nm) nm.value = was.name;
+  }
   syncEditorState();
 }
 // Hazır paketler (ilk açılışta; admin değiştirebilir / silebilir)
@@ -743,7 +765,7 @@ function editorHtml(t){
   const foot = t.mode === 'preset'
     ? `<button class="btn small" type="button" data-u="cancel">Vazgeç</button><button class="btn small primary" type="button" data-u="psave" data-p="${esc(t.key.slice(2))}">Paketi kaydet</button>`
     : `<button class="btn small" type="button" data-u="cancel">Vazgeç</button>${isAdm() ? '<button class="btn small" type="button" data-u="asPreset" title="Bu seçimi adıyla yeni paket olarak sakla">Paket olarak kaydet</button>' : ''}<button class="btn small primary" type="button" data-u="save" data-n="${esc(t.title)}">${t.pending ? 'Onayla' : 'Kaydet'}</button>`;
-  return `<div class="perm" data-key="${esc(t.key)}">${head}<div class="row"><label class="selall"><input type="checkbox" data-pall="1"> Tümü</label><div class="spacer"></div>${isAdm() ? `<label class="selall" title="İşaretsiz bıraktıkların hariç, portala sonradan eklenen her dosya da verilir"><input type="checkbox" data-pnew="1"${((t.spec && t.spec.g) || []).includes('*') ? ' checked' : ''}> Yeni eklenen dosyalar da verilsin</label>` : ''}</div>${secs}<div class="row" style="margin-top:10px">${foot}<span class="hint" id="permCount"></span></div></div>`;
+  return `<div class="perm" data-key="${esc(t.key)}">${head}<div class="row"><label class="selall"><input type="checkbox" data-pall="1"> Tümü</label><div class="spacer"></div>${isAdm() ? `<label class="selall" title="İşaretsiz bıraktıkların hariç, portala sonradan eklenen her dosya da verilir"><input type="checkbox" data-pnew="1"${((t.spec && t.spec.g) || []).includes('*') ? ' checked' : ''}> Yeni eklenen dosyalar da verilsin</label>` : ''}</div>${secs}<div class="row pfoot">${foot}<span class="hint" id="permCount"></span><span class="msg err" id="permMsg" aria-live="polite"></span></div></div>`;
 }
 const userEditor = u => editorHtml({ key:'u:' + u.name, title:u.name, ids:new Set(u.ids || []), spec:u.spec, mode:'user', pending:u.status === 'pending' });
 // Editördeki seçim → kimlikler + seçim kuralı (admin: tür/site tümüyse kural, kalanlar tek tek; onaylayıcı: hep tek tek)
@@ -770,7 +792,7 @@ function syncEditorState(){
   const all = [...ed.querySelectorAll('[data-pi]')], on = tri(ed.querySelector('[data-pall]'), all);
   const cur = all.filter(x => x.checked).map(x => x.dataset.pi).sort().join();
   ed.querySelectorAll('[data-u=apply]').forEach(c => { const p = presets.find(x => x.id === c.dataset.p); c.classList.toggle('on', !!p && cur === idsForSpec(p.spec).filter(id => all.some(x => x.dataset.pi === id)).join()); });
-  $('#permCount').textContent = on + ' / ' + all.length + ' dosya seçili';
+  $('#permCount').textContent = on + ' / ' + all.length + ' dosya seçili'; $('#permMsg').textContent = '';
 }
 $('#adminCard').addEventListener('change', e => {
   const t = e.target, ed = t.closest('.perm'); if(!ed) return;
@@ -783,19 +805,20 @@ $('#adminCard').addEventListener('change', e => {
 // Paketler görünümü (yalnız admin)
 function renderPresets(){
   const rows = presets.map(p => { const ids = idsForSpec(p.spec);
-    return `<tr><td><b>${esc(p.name)}</b>${p.builtin ? ' <span class="badge">hazır</span>' : ''}</td><td>${ids.length} dosya · ${kindSummary(ids)}</td><td>${admUsers.filter(u => u.status !== 'pending' && presetOf(u) && presetOf(u).id === p.id).length || '—'}</td><td class="a"><button class="btn small" type="button" data-u="pedit" data-p="${esc(p.id)}">Düzenle</button><button class="btn small danger" type="button" data-u="pdel" data-p="${esc(p.id)}">Sil</button></td></tr>`
+    return `<tr><td><b>${esc(p.name)}</b>${p.builtin ? ' <span class="badge">hazır</span>' : ''}</td><td>${ids.length} dosya · ${kindSummary(ids)}</td><td>${admUsers.filter(u => u.status !== 'pending' && presetOf(u) && presetOf(u).id === p.id).length || '—'}</td><td class="a">${editing === 'p:' + p.id ? `<button class="btn small" type="button" data-u="cancel">Vazgeç</button><button class="btn small primary" type="button" data-u="psave" data-p="${esc(p.id)}">Paketi kaydet</button>` : `<button class="btn small" type="button" data-u="pedit" data-p="${esc(p.id)}">Düzenle</button><button class="btn small danger" type="button" data-u="pdel" data-p="${esc(p.id)}">Sil</button>`}</td></tr>`
       + (editing === 'p:' + p.id ? '<tr><td colspan="4">' + editorHtml({ key:'p:' + p.id, ids:new Set(), spec:p.spec, mode:'preset', pname:p.name }) + '</td></tr>' : ''); }).join('');
   $('#admPresets').innerHTML = `<div class="row" style="margin-bottom:8px"><span class="hint">Paketler onay ve yetki ekranında tek tıkla uygulanır. Hazır paketleri de değiştirebilir ya da silebilirsin.</span><div class="spacer"></div><button class="btn small primary" type="button" data-u="pnew">Yeni paket</button></div>`
     + (editing === 'p:new' ? editorHtml({ key:'p:new', ids:new Set(), spec:{ g:[], i:[] }, mode:'preset', pname:'' }) : '')
     + (presets.length ? '<table class="utbl"><thead><tr><th>Paket</th><th>İçerik</th><th>Kullanan</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="sub">Henüz paket yok.</div>');
 }
+let openedAt = 0;
 $('#adminCard').addEventListener('click', async e => {
   const b = e.target.closest('button[data-u]'); if(!b || !adminTok) return;
   const name = b.dataset.n, act = b.dataset.u, u = admUsers.find(x => x.name === name);
-  if(act === 'edit'){ editing = editing === 'u:' + name ? null : 'u:' + name; renderAdmin(); return; }
+  if(act === 'edit'){ editing = 'u:' + name; openedAt = Date.now(); renderAdmin(); return; }
   if(act === 'cancel'){ editing = null; renderAdmin(); return; }
-  if(act === 'pnew'){ editing = editing === 'p:new' ? null : 'p:new'; renderAdmin(); return; }
-  if(act === 'pedit'){ editing = editing === 'p:' + b.dataset.p ? null : 'p:' + b.dataset.p; renderAdmin(); return; }
+  if(act === 'pnew'){ editing = 'p:new'; openedAt = Date.now(); renderAdmin(); return; }
+  if(act === 'pedit'){ editing = 'p:' + b.dataset.p; openedAt = Date.now(); renderAdmin(); return; }
   if(act === 'apply'){
     const p = presets.find(x => x.id === b.dataset.p), ed = b.closest('.perm'); if(!p) return;
     const byId = new Map(catalog().map(f => [f.id, f]));
@@ -806,29 +829,34 @@ $('#adminCard').addEventListener('click', async e => {
   if(act === 'pdel'){
     const p = presets.find(x => x.id === b.dataset.p); if(!p || !confirm('"' + p.name + '" paketi silinsin mi? Bu paketle yetki verilen kişilerin yetkileri değişmez.')) return;
     presets = presets.filter(x => x !== p);
-    try{ await savePresets(); say('#admMsg', 'ok', '"' + p.name + '" paketi silindi.'); }catch(err){ say('#admMsg', 'err', errText(err)); }
-    loadAdmin(true); return;
+    const list = presets; if(await act1(async () => { presets = list; await savePresets(); say('#admMsg', 'ok', '"' + p.name + '" paketi silindi.'); }) || adminTok) loadAdmin(true); return;
   }
   if(act === 'psave' || act === 'asPreset'){
-    const ed = b.closest('.perm'), { ids, spec } = editorSel(ed);
+    if(Date.now() - openedAt < 500) return;
+    const ed = document.querySelector('#adminCard .perm'), { ids, spec } = editorSel(ed);
     let nm = act === 'psave' ? ed.querySelector('.pname').value.trim() : (prompt('Paket adı (ör. Şef, Flow, Vardiya amiri):') || '').trim();
-    if(!nm){ if(act === 'psave') say('#admMsg', 'err', 'Paket adını yaz.'); return; }
-    if(!ids.length){ say('#admMsg', 'err', 'Pakete en az bir dosya seç.'); return; }
+    if(!nm){ if(act === 'psave') edErr('Paket adını yaz.'); return; }
+    if(!ids.length){ edErr('Pakete en az bir dosya seç.'); return; }
     const pid = act === 'psave' ? b.dataset.p : 'new';
-    if(presets.some(x => x.name.toLocaleLowerCase('tr') === nm.toLocaleLowerCase('tr') && x.id !== pid)){ say('#admMsg', 'err', 'Bu adla bir paket zaten var.'); return; }
+    if(presets.some(x => x.name.toLocaleLowerCase('tr') === nm.toLocaleLowerCase('tr') && x.id !== pid)){ edErr('Bu adla bir paket zaten var.'); return; }
     if(pid !== 'new'){ const p = presets.find(x => x.id === pid); p.name = nm; p.spec = spec; }
     else presets.push({ id: 'p' + Date.now().toString(36), name: nm, spec });
-    try{ await savePresets(); say('#admMsg', 'ok', '"' + nm + '" paketi kaydedildi (' + ids.length + ' dosya).'); if(act === 'psave') editing = null; }catch(err){ say('#admMsg', 'err', errText(err)); }
-    loadAdmin(true); return;
+    const list = presets; if(await act1(async () => { presets = list; await savePresets(); say('#admMsg', 'ok', '"' + nm + '" paketi kaydedildi (' + ids.length + ' dosya).'); if(act === 'psave') editing = null; }) || adminTok) loadAdmin(true); return;
   }
   if(act === 'reject' && !confirm('Kayıt isteği reddedilsin mi: ' + name)) return;
   if(act === 'remove' && !confirm('Kullanıcı kaldırılsın mı: ' + name)) return;
   if(act === 'reset' && !confirm(name + ' için şifre sıfırlansın mı?\n\nEski şifresi hemen geçersiz olur. 24 saat içinde giriş ekranındaki "Kayıt ol"dan aynı kullanıcı adıyla yeni şifresini belirlemeli; sonra onay panelinden onaylarsın. Yetkileri korunur.')) return;
   if(act === 'role' && !confirm(u.role === 'approver' ? name + ' artık onaylayıcı olmasın mı?' : name + ' onaylayıcı olsun mu? Bekleyen kayıtları onaylayıp kendi yetkili olduğu dosyalardan yetki verebilecek; kullanıcı listesini görmez.')) return;
+  let sel1 = null;
+  if(act === 'save'){
+    if(Date.now() - openedAt < 500) return;   // çift tıklama seçiciyi açar açmaz onaylamasın
+    sel1 = editorSel(document.querySelector('#adminCard .perm'));
+    if(u.status === 'pending' && !sel1.ids.length){ edErr('Önce bir paket ya da en az bir dosya seç.'); return; }
+  }
   b.disabled = true;
-  try{
+  const done = await act1(async () => {
     if(act === 'save'){
-      const { ids, spec } = editorSel(b.closest('.perm'));
+      const { ids, spec } = sel1;
       await api(u.status === 'pending' ? '/admin/approve' : '/admin/perms', { tok: adminTok, json:{ name, ids, spec, grant: await grantFor(u.pub, await grantPayload(ids)) } });
       editing = null; say('#admMsg', 'ok', name + (u.status === 'pending' ? ' onaylandı' : ' yetkileri kaydedildi') + ' (' + ids.length + ' dosya).');
     } else if(act === 'reapprove'){
@@ -839,7 +867,8 @@ $('#adminCard').addEventListener('click', async e => {
       say('#admMsg', 'ok', act === 'reset' ? name + ' için şifre sıfırlandı. Kişiye söyle: giriş ekranında "Kayıt ol"dan aynı kullanıcı adıyla yeni şifresini belirlesin (24 saat).' : name + ' için sıfırlama iptal edildi; eski şifresi geçerli.');
     } else if(act === 'role'){ await api('/admin/role', { tok: adminTok, json:{ name, role: u.role === 'approver' ? 'user' : 'approver' } }); say('#admMsg', 'ok', name + (u.role === 'approver' ? ' artık onaylayıcı değil.' : ' onaylayıcı yapıldı.')); }
     else { await api('/admin/' + act, { tok: adminTok, json:{ name } }); say('#admMsg', 'ok', name + (act === 'reject' ? (u.renew ? ' şifre yenilemesi reddedildi (sıfırlanmış durumda kaldı).' : ' reddedildi.') : ' kaldırıldı.')); }
-  }catch(err){ say('#admMsg', 'err', err.message === 'forbidden' ? 'Bu işlem için yetkin yok.' : errText(err)); b.disabled = false; return; }
+  });
+  b.disabled = false; if(!done) return;
   loadAdmin(true);
 });
 $('#admRefresh').addEventListener('click', () => loadAdmin());
