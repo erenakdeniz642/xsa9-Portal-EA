@@ -366,7 +366,7 @@ async function openGrant(r, key){
   return crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(r.grant.iv) }, k, b64(r.grant.ct));
 }
 const ERR = { net:'Sunucuya ulaşılamadı; bağlantını kontrol et.', bad_login:'Kullanıcı adı ya da şifre yanlış.', locked:'Çok fazla hatalı deneme; 15 dakika sonra tekrar dene.',
-  name_taken:'Bu kullanıcı adı alınmış.', bad_name:'Kullanıcı adı uygun değil.',
+  name_taken:'Bu kullanıcı adı alınmış. Şifreni unuttuysan onay verenden şifre sıfırlamasını iste.', bad_name:'Kullanıcı adı uygun değil.',
   unauthorized:'Admin oturumu sona erdi; çıkış yapıp yeniden gir.', too_many:'Şu an yeni kayıt alınamıyor.' };
 const say = (id, cls, t) => { const m = $(id); m.className = 'msg ' + cls; m.textContent = t; };
 const errText = e => ERR[e.message] || ('Bir sorun oldu (' + e.message + ').');
@@ -420,6 +420,7 @@ $('#loginForm').addEventListener('submit', async e => {
     const { salt } = await api('/salt?name=' + encodeURIComponent(name));
     const { key, auth } = await pwDerive(pw, salt);
     const r = await api('/login', { json:{ name, auth } });
+    if(r.status === 'reset'){ say('#lMsg', 'err', r.expired ? 'Şifren sıfırlanmış ama yenileme süresi dolmuş; onay verenle görüş.' : 'Şifren sıfırlandı. "Kayıt ol" sekmesinden aynı kullanıcı adıyla yeni şifreni belirle.'); return; }
     if(r.status !== 'active'){ say('#lMsg', 'info', 'Kaydın admin onayı bekliyor.'); return; }
     let access; try{ access = accessFrom(await openGrant(r, key)); }catch(err){ throw new Error('grant'); }
     if(r.token){ adminTok = r.token; try{ sessionStorage.setItem(TOK_STORE, r.token); }catch(err){} }
@@ -436,9 +437,9 @@ $('#regForm').addEventListener('submit', async e => {
   if(pw !== $('#rPw2').value){ say('#rMsg', 'err', 'Şifreler aynı değil.'); return; }
   const btn = e.submitter || $('#regForm button[type=submit]'); btn.disabled = true; say('#rMsg', 'info', 'Gönderiliyor…');
   try{
-    await api('/register', { json: await newRecord(name, pw) });
+    const rr = await api('/register', { json: await newRecord(name, pw) });
     $('#rPw').value = $('#rPw2').value = '';
-    say('#rMsg', 'ok', 'Kayıt isteğin gönderildi. Admin onaylayınca bu kullanıcı adı ve şifreyle girebilirsin.');
+    say('#rMsg', 'ok', rr && rr.renew ? 'Yeni şifren kaydedildi. Onaylanınca eski yetkilerinle bu şifreyle girebilirsin.' : 'Kayıt isteğin gönderildi. Admin onaylayınca bu kullanıcı adı ve şifreyle girebilirsin.');
   }catch(err){ say('#rMsg', 'err', errText(err)); }
   finally{ btn.disabled = false; }
 });
@@ -498,15 +499,19 @@ async function syncGroups(){
   if(n) say('#admMsg', 'ok', n + ' kullanıcının grup yetkisi yeni dosyalarla güncellendi.');
 }
 function renderAdmin(){
-  const pend = admUsers.filter(u => u.status === 'pending').sort((a, b) => a.at - b.at), act = admUsers.filter(u => u.status === 'active').sort((a, b) => a.name.localeCompare(b.name));
+  const pend = admUsers.filter(u => u.status === 'pending').sort((a, b) => a.at - b.at), act = admUsers.filter(u => u.status === 'active' || u.status === 'reset').sort((a, b) => a.name.localeCompare(b.name));
   $('#admInfo').textContent = act.length + ' kullanıcı' + (pend.length ? ' · ' + pend.length + ' onay bekliyor' : '') + (isAdm() ? '' : ' · onaylayıcı olarak yalnız kendi dosyalarını verebilirsin');
   $('#admPending').innerHTML = '<div class="grp">Onay bekleyenler</div>' + (pend.length
-    ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> <span class="badge wait">bekliyor</span></td><td>${fmtT(u.at)}</td><td class="a"><button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button><button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button></td></tr>${editing === u.name ? '<tr><td colspan="3">' + editorHtml(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
+    ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> ${u.renew ? '<span class="badge adm">şifre yeniledi</span>' : '<span class="badge wait">bekliyor</span>'}</td><td>${fmtT(u.at)}</td><td class="a">${u.renew && !canEdit(u) ? '<span class="hint">Yalnız admin onaylayabilir</span>' : `<button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button>`
+      + (u.renew && u.ids && canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkileri değiştir</button><button class="btn small primary" type="button" data-u="reapprove" data-n="${esc(u.name)}">Aynı yetkilerle onayla</button>` : u.renew && !canEdit(u) ? '' : `<button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button>`)}</td></tr>${editing === u.name ? '<tr><td colspan="3">' + editorHtml(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
     : '<div class="sub">Bekleyen kayıt isteği yok.</div>');
   $('#admUsers').innerHTML = '<div class="grp">Kullanıcılar</div><table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th></th></tr></thead><tbody>' + act.map(u => {
-    const btns = (canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkiler</button>` : '')
+    const rs = u.status === 'reset';
+    const btns = (canEdit(u) && rs ? `<button class="btn small" type="button" data-u="unreset" data-n="${esc(u.name)}" title="Eski şifresi yeniden geçerli olur">Sıfırlamayı iptal</button>` : '')
+      + (canEdit(u) && !rs ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkiler</button><button class="btn small" type="button" data-u="reset" data-n="${esc(u.name)}">Şifre sıfırla</button>` : '')
       + (isAdm() && u.role !== 'admin' ? `<button class="btn small" type="button" data-u="role" data-n="${esc(u.name)}">${u.role === 'approver' ? 'Onaylayıcılığı al' : 'Onaylayıcı yap'}</button><button class="btn small danger" type="button" data-u="remove" data-n="${esc(u.name)}">Kaldır</button>` : '');
-    return `<tr><td><b>${esc(u.name)}</b>${ROLE_TXT[u.role] ? ' <span class="badge adm">' + ROLE_TXT[u.role] + '</span>' : ''}</td><td>${permSummary(u)}</td><td>${fmtT(u.approvedAt)}${u.approvedBy ? ' <span class="hint">· ' + esc(u.approvedBy) + '</span>' : ''}</td><td class="a">${btns}</td></tr>`
+    const rsTxt = rs ? ' <span class="badge wait" title="Sıfırlayan: ' + esc(u.reset.by || '') + '">' + (u.reset.until < Date.now() ? 'sıfırlama süresi doldu' : 'şifre sıfırlandı · ' + fmtT(u.reset.until) + '\'e kadar') + '</span>' : '';
+    return `<tr><td><b>${esc(u.name)}</b>${ROLE_TXT[u.role] ? ' <span class="badge adm">' + ROLE_TXT[u.role] + '</span>' : ''}${rsTxt}</td><td>${permSummary(u)}</td><td>${fmtT(u.approvedAt)}${u.approvedBy ? ' <span class="hint">· ' + esc(u.approvedBy) + '</span>' : ''}</td><td class="a">${btns}</td></tr>`
       + (editing === u.name ? '<tr><td colspan="4">' + editorHtml(u) + '</td></tr>' : '');
   }).join('') + '</tbody></table>';
   syncEditorState();
@@ -546,6 +551,7 @@ $('#adminCard').addEventListener('click', async e => {
   if(act === 'cancel'){ editing = null; renderAdmin(); return; }
   if(act === 'reject' && !confirm('Kayıt isteği reddedilsin mi: ' + name)) return;
   if(act === 'remove' && !confirm('Kullanıcı kaldırılsın mı: ' + name)) return;
+  if(act === 'reset' && !confirm(name + ' için şifre sıfırlansın mı?\n\nEski şifresi hemen geçersiz olur. 24 saat içinde giriş ekranındaki "Kayıt ol"dan aynı kullanıcı adıyla yeni şifresini belirlemeli; sonra onay panelinden onaylarsın. Yetkileri korunur.')) return;
   if(act === 'role' && !confirm(u.role === 'approver' ? name + ' artık onaylayıcı olmasın mı?' : name + ' onaylayıcı olsun mu? Kayıtları onaylayıp kendi yetkili olduğu dosyalardan yetki verebilecek.')) return;
   b.disabled = true;
   try{
@@ -555,8 +561,14 @@ $('#adminCard').addEventListener('click', async e => {
       const gset = new Set(g), spec = { g, i: ids.filter(id => { const f = catalog().find(x => x.id === id); return !f || !gset.has(groupOf(f)); }) };
       await api(u.status === 'pending' ? '/admin/approve' : '/admin/perms', { tok: adminTok, json:{ name, ids, spec, grant: await grantFor(u.pub, await grantPayload(ids)) } });
       editing = null; say('#admMsg', 'ok', name + (u.status === 'pending' ? ' onaylandı' : ' yetkileri kaydedildi') + ' (' + ids.length + ' dosya).');
+    } else if(act === 'reapprove'){
+      await api('/admin/approve', { tok: adminTok, json:{ name, ids: u.ids, spec: u.spec || { g: [], i: u.ids }, grant: await grantFor(u.pub, await grantPayload(u.ids)) } });
+      say('#admMsg', 'ok', name + ' yeni şifresiyle onaylandı (' + u.ids.length + ' dosya).');
+    } else if(act === 'reset' || act === 'unreset'){
+      await api('/admin/' + act, { tok: adminTok, json:{ name } });
+      say('#admMsg', 'ok', act === 'reset' ? name + ' için şifre sıfırlandı. Kişiye söyle: giriş ekranında "Kayıt ol"dan aynı kullanıcı adıyla yeni şifresini belirlesin (24 saat).' : name + ' için sıfırlama iptal edildi; eski şifresi geçerli.');
     } else if(act === 'role'){ await api('/admin/role', { tok: adminTok, json:{ name, role: u.role === 'approver' ? 'user' : 'approver' } }); say('#admMsg', 'ok', name + (u.role === 'approver' ? ' artık onaylayıcı değil.' : ' onaylayıcı yapıldı.')); }
-    else { await api('/admin/' + act, { tok: adminTok, json:{ name } }); say('#admMsg', 'ok', name + (act === 'reject' ? ' reddedildi.' : ' kaldırıldı.')); }
+    else { await api('/admin/' + act, { tok: adminTok, json:{ name } }); say('#admMsg', 'ok', name + (act === 'reject' ? (u.renew ? ' şifre yenilemesi reddedildi (sıfırlanmış durumda kaldı).' : ' reddedildi.') : ' kaldırıldı.')); }
   }catch(err){ say('#admMsg', 'err', err.message === 'forbidden' ? 'Bu işlem için yetkin yok.' : errText(err)); b.disabled = false; return; }
   loadAdmin(true);
 });
