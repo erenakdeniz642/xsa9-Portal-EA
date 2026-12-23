@@ -193,7 +193,7 @@ main.wide{max-width:1240px}
       <div class="hint">3–32 karakter: küçük harf, rakam, nokta, tire, alt çizgi (ör. ahmet.yilmaz)</div>
       <input type="password" id="rPw" placeholder="Şifre (en az 10 karakter)" autocomplete="new-password" aria-label="Şifre">
       <input type="password" id="rPw2" placeholder="Şifre tekrar" autocomplete="new-password" aria-label="Şifre tekrar">
-      <div class="hint">Şifren hiçbir yere gönderilmez. Unutursan onay verenden şifre sıfırlamasını iste; yetkilerin korunur.</div>
+      <div class="hint">Şifren hiçbir yere gönderilmez. Unutursan adminden şifre sıfırlamasını iste; yetkilerin korunur.</div>
       <div class="row"><button class="btn primary" type="submit">Kayıt isteği gönder</button><span class="msg" id="rMsg" aria-live="polite"></span></div>
     </form>
   </section>
@@ -209,7 +209,7 @@ main.wide{max-width:1240px}
         <div class="sgrp">Yönetim</div>
         <button class="nav" type="button" data-view="pending" id="navPending"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>Onay paneli</span><span class="cnt" id="panelCnt" hidden></span></button>
         <button class="nav" type="button" data-view="presets" id="navPresets" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5l8 4.5 8-4.5"/></svg><span>Yetki paketleri</span><span class="nc" id="nc-presets"></span></button>
-        <button class="nav" type="button" data-view="users"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.5a3 3 0 0 1 0 5.5M18 19a5 5 0 0 0-2.5-4.3"/></svg><span>Kullanıcılar</span><span class="nc" id="nc-users"></span></button>
+        <button class="nav" type="button" data-view="users" id="navUsers" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.5a3 3 0 0 1 0 5.5M18 19a5 5 0 0 0-2.5-4.3"/></svg><span>Kullanıcılar</span><span class="nc" id="nc-users"></span></button>
       </div>
       <div class="sgrp">Yardım</div>
       <button class="nav" type="button" data-view="help"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7"/><path d="M12 17h.01"/></svg><span>Kurulum rehberi</span></button>
@@ -494,7 +494,7 @@ async function openGrant(grant, pk){
   return crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(grant.iv) }, k, b64(grant.ct));
 }
 const ERR = { net:'Sunucuya ulaşılamadı; bağlantını kontrol et.', bad_login:'Kullanıcı adı ya da şifre yanlış.', locked:'Çok fazla hatalı deneme; 15 dakika sonra tekrar dene.',
-  name_taken:'Bu kullanıcı adı alınmış. Şifreni unuttuysan onay verenden şifre sıfırlamasını iste.', bad_name:'Kullanıcı adı uygun değil.',
+  name_taken:'Bu kullanıcı adı alınmış. Şifreni unuttuysan adminden şifre sıfırlamasını iste.', bad_name:'Kullanıcı adı uygun değil.',
   unauthorized:'Yönetim oturumu sona erdi; şifreni yeniden gir.', slow:'Çok sık istek; bir dakika sonra tekrar dene.', too_many:'Şu an yeni kayıt alınamıyor.' };
 const say = (id, cls, t) => { const m = $(id); m.className = 'msg ' + cls; m.textContent = t; };
 const errText = e => ERR[e.message] || ('Bir sorun oldu (' + e.message + ').');
@@ -536,7 +536,7 @@ async function enter(access, who, pending){
   const d = await openWithAccess(access);
   acc = access.mk ? access : { items: d.keys }; me = who;
   if(!isStaff()) setTok(null);
-  $('#staffNav').hidden = !isStaff();
+  $('#staffNav').hidden = !isStaff(); $('#navUsers').hidden = $('#navPresets').hidden = who.role !== 'admin';   // kullanıcı listesi ve paketler yalnız admin'de
   show(d); showWho();
   if(adminTok) loadAdmin(); else if(isStaff()){ $('#panelCnt').hidden = !pending; $('#panelCnt').textContent = pending || ''; }
 }
@@ -556,7 +556,7 @@ $('#loginForm').addEventListener('submit', async e => {
   try{
     const dev = $('#lRemember').checked ? newDevice() : null;
     const { r, key } = await pwLogin(name, pw, dev);
-    if(r.status === 'reset'){ say('#lMsg', 'err', r.expired ? 'Şifren sıfırlanmış ama yenileme süresi dolmuş; onay verenle görüş.' : 'Şifren sıfırlandı. "Kayıt ol" sekmesinden aynı kullanıcı adıyla yeni şifreni belirle.'); return; }
+    if(r.status === 'reset'){ say('#lMsg', 'err', r.expired ? 'Şifren sıfırlanmış ama yenileme süresi dolmuş; admin ile görüş.' : 'Şifren sıfırlandı. "Kayıt ol" sekmesinden aynı kullanıcı adıyla yeni şifreni belirle.'); return; }
     if(r.status !== 'active'){ say('#lMsg', 'info', 'Kaydın admin onayı bekliyor.'); return; }
     let access, pk; try{ pk = await privKey(await privRaw(r, key)); access = accessFrom(await openGrant(r.grant, pk)); }catch(err){ throw new Error('grant'); }
     setTok(r.token);
@@ -653,7 +653,7 @@ function kindSummary(ids){
 const presetOf = u => { const ids = (u.ids || []).slice().sort().join(); return ids ? presets.find(p => idsForSpec(p.spec).join() === ids) : null; };
 async function loadAdmin(keep){
   if(!isStaff()) return;
-  const lock = on => { $('#admLogin').hidden = !on; $('#admBody').hidden = on; $('#admRefresh').hidden = on; $('#navPresets').hidden = me.role !== 'admin'; if(on){ $('#aName').value = me.name; $('#admInfo').textContent = ''; } };
+  const lock = on => { $('#admLogin').hidden = !on; $('#admBody').hidden = on; $('#admRefresh').hidden = on; if(on){ $('#aName').value = me.name; $('#admInfo').textContent = ''; } };
   if(keep !== true) say('#admMsg', 'info', '');
   lock(!adminTok); if(!adminTok) return;
   try{
@@ -662,7 +662,7 @@ async function loadAdmin(keep){
     if(presets === null){ presets = isAdm() ? seedPresets() : []; if(isAdm() && presets.length) await savePresets(); }
   }
   catch(err){ say('#admMsg', 'err', errText(err)); if(err.message === 'unauthorized'){ setTok(null); lock(true); } return; }
-  $('#navPresets').hidden = !isAdm(); $('#nc-presets').textContent = presets.length || '';
+  $('#nc-presets').textContent = presets.length || '';
   if(isAdm()) await syncGroups();
   renderAdmin();
   const n = admUsers.filter(u => u.status === 'pending').length;
@@ -682,12 +682,12 @@ async function syncGroups(){
 }
 function renderAdmin(){
   const pend = admUsers.filter(u => u.status === 'pending').sort((a, b) => a.at - b.at), act = admUsers.filter(u => u.status === 'active' || u.status === 'reset').sort((a, b) => a.name.localeCompare(b.name));
-  $('#admInfo').textContent = act.length + ' kullanıcı' + (pend.length ? ' · ' + pend.length + ' onay bekliyor' : '') + (isAdm() ? '' : ' · onaylayıcı olarak yalnız kendi dosyalarını verebilirsin');
+  $('#admInfo').textContent = isAdm() ? act.length + ' kullanıcı' + (pend.length ? ' · ' + pend.length + ' onay bekliyor' : '') : (pend.length ? pend.length + ' onay bekliyor · ' : '') + 'yalnız kendi yetkili olduğun dosyaları verebilirsin';
   $('#admPending').innerHTML = (pend.length
     ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> ${u.renew ? '<span class="badge adm">şifre yeniledi</span>' : '<span class="badge wait">bekliyor</span>'}</td><td>${fmtT(u.at)}</td><td class="a">${u.renew && !canEdit(u) ? '<span class="hint">Yalnız admin onaylayabilir</span>' : `<button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button>`
       + (u.renew && u.ids && canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkileri değiştir</button><button class="btn small primary" type="button" data-u="reapprove" data-n="${esc(u.name)}">Aynı yetkilerle onayla</button>` : u.renew && !canEdit(u) ? '' : `<button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button>`)}</td></tr>${editing === 'u:' + u.name ? '<tr><td colspan="3">' + userEditor(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
     : '<div class="sub">Bekleyen kayıt isteği yok.</div>');
-  $('#admUsers').innerHTML = '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th>Son giriş</th><th></th></tr></thead><tbody>' + act.map(u => {
+  $('#admUsers').innerHTML = !isAdm() ? '' : '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th>Son giriş</th><th></th></tr></thead><tbody>' + act.map(u => {
     const rs = u.status === 'reset';
     const btns = (canEdit(u) && rs ? `<button class="btn small" type="button" data-u="unreset" data-n="${esc(u.name)}" title="Eski şifresi yeniden geçerli olur">Sıfırlamayı iptal</button>` : '')
       + (canEdit(u) && !rs ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkiler</button><button class="btn small" type="button" data-u="reset" data-n="${esc(u.name)}">Şifre sıfırla</button>` : '')
@@ -806,7 +806,7 @@ $('#adminCard').addEventListener('click', async e => {
   if(act === 'reject' && !confirm('Kayıt isteği reddedilsin mi: ' + name)) return;
   if(act === 'remove' && !confirm('Kullanıcı kaldırılsın mı: ' + name)) return;
   if(act === 'reset' && !confirm(name + ' için şifre sıfırlansın mı?\n\nEski şifresi hemen geçersiz olur. 24 saat içinde giriş ekranındaki "Kayıt ol"dan aynı kullanıcı adıyla yeni şifresini belirlemeli; sonra onay panelinden onaylarsın. Yetkileri korunur.')) return;
-  if(act === 'role' && !confirm(u.role === 'approver' ? name + ' artık onaylayıcı olmasın mı?' : name + ' onaylayıcı olsun mu? Kayıtları onaylayıp kendi yetkili olduğu dosyalardan yetki verebilecek.')) return;
+  if(act === 'role' && !confirm(u.role === 'approver' ? name + ' artık onaylayıcı olmasın mı?' : name + ' onaylayıcı olsun mu? Bekleyen kayıtları onaylayıp kendi yetkili olduğu dosyalardan yetki verebilecek; kullanıcı listesini görmez.')) return;
   b.disabled = true;
   try{
     if(act === 'save'){
