@@ -65,6 +65,7 @@ main.wide{max-width:1240px}
 .btn:hover{border-color:var(--sep);background:var(--surface-2)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 .btn.primary:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
 .btn.small{height:30px;padding:0 10px;font-size:12.5px}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .btn.ghost:hover{color:var(--ink);background:var(--surface-2)}
@@ -456,7 +457,7 @@ async function api(path, opt){
   if(o.tok) { o.headers.Authorization = 'Bearer ' + o.tok; delete o.tok; }
   let r; try{ r = await fetch(API + path, o); }catch(e){ throw new Error('net'); }
   let j = null; try{ j = await r.json(); }catch(e){}
-  if(!r.ok) throw new Error((j && j.error) || ('http' + r.status));
+  if(!r.ok){ const e = new Error((j && j.error) || ('http' + r.status)); e.wait = (j && j.wait) || 0; throw e; }
   return j;
 }
 async function pwDerive(pw, saltB64){
@@ -493,11 +494,26 @@ async function openGrant(grant, pk){
   const k = await hkdfKey(await crypto.subtle.deriveBits({ name:'ECDH', public:epk }, pk, 256));
   return crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(grant.iv) }, k, b64(grant.ct));
 }
-const ERR = { net:'Sunucuya ulaşılamadı; bağlantını kontrol et.', bad_login:'Kullanıcı adı ya da şifre yanlış.', locked:'Çok fazla hatalı deneme; 15 dakika sonra tekrar dene.',
+const ERR = { net:'Sunucuya ulaşılamadı; bağlantını kontrol et.', bad_login:'Kullanıcı adı ya da şifre yanlış.',
   name_taken:'Bu kullanıcı adı alınmış. Şifreni unuttuysan adminden şifre sıfırlamasını iste.', bad_name:'Kullanıcı adı uygun değil.',
   unauthorized:'Yönetim oturumu sona erdi; şifreni yeniden gir.', slow:'Çok sık istek; bir dakika sonra tekrar dene.', too_many:'Şu an yeni kayıt alınamıyor.' };
 const say = (id, cls, t) => { const m = $(id); m.className = 'msg ' + cls; m.textContent = t; };
 const errText = e => ERR[e.message] || ('Bir sorun oldu (' + e.message + ').');
+// Art arda yanlış şifre: sunucu bekleme süresi verir; geri sayım gösterilir, süre bitince düğme açılır
+const waits = {};
+const secTxt = s => s < 60 ? s + ' sn' : s < 3600 ? Math.floor(s / 60) + ' dk' + (s % 60 ? ' ' + s % 60 + ' sn' : '') : Math.floor(s / 3600) + ' sa' + (Math.floor(s % 3600 / 60) ? ' ' + Math.floor(s % 3600 / 60) + ' dk' : '');
+function stopWait(id){ const w = waits[id]; if(!w) return; clearInterval(w.t); w.btn.disabled = false; delete waits[id]; }
+function startWait(id, btn, err){
+  stopWait(id); const end = Date.now() + err.wait * 1000, net = err.message === 'locked_net'; let last = '';
+  const tick = () => {
+    const s = Math.ceil((end - Date.now()) / 1000);
+    if(s <= 0){ stopWait(id); say(id, 'info', 'Şimdi tekrar deneyebilirsin.'); return; }
+    const t = (net ? 'Bu bağlantıdan çok fazla yanlış deneme yapıldı; ' : 'Art arda yanlış şifre girildi; ') + secTxt(s) + ' sonra tekrar dene.';
+    if(t !== last){ last = t; say(id, 'err', t); }
+  };
+  waits[id] = { btn, net, t: setInterval(tick, 500) }; btn.disabled = true; tick();
+}
+const isWait = e => e.wait > 0 && (e.message === 'locked' || e.message === 'locked_net');
 function setTab(t){
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('#lockCard [data-pane]').forEach(f => { f.hidden = f.dataset.pane !== t; });
@@ -563,9 +579,11 @@ $('#loginForm').addEventListener('submit', async e => {
     if(dev){ try{ await devSave({ name, token: dev, pk }); device = dev; }catch(err){ device = null; } }
     $('#lPw').value = ''; say('#lMsg', 'info', '');
     await enter(access, whoOf(name, r));
-  }catch(err){ say('#lMsg', 'err', err.message === 'grant' ? 'Erişim anahtarın açılamadı; admin ile görüş.' : errText(err)); }
-  finally{ btn.disabled = false; }
+  }catch(err){ if(isWait(err)) startWait('#lMsg', btn, err); else say('#lMsg', 'err', err.message === 'grant' ? 'Erişim anahtarın açılamadı; admin ile görüş.' : errText(err)); }
+  finally{ btn.disabled = !!waits['#lMsg']; }
 });
+// Başka bir kullanıcı adı yazılırsa kişiye ait bekleme gösterilmez
+$('#lName').addEventListener('input', () => { if(waits['#lMsg'] && !waits['#lMsg'].net){ stopWait('#lMsg'); say('#lMsg', 'info', ''); } });
 // Yönetim kutusu: hatırlanan girişte (ya da yeni sekmede) yönetim için şifre
 $('#admLogin').addEventListener('submit', async e => {
   e.preventDefault();
@@ -575,8 +593,8 @@ $('#admLogin').addEventListener('submit', async e => {
     const { r } = await pwLogin(me.name, pw);
     if(r.status !== 'active' || !r.token) throw new Error('forbidden');
     setTok(r.token); $('#aPw').value = ''; await loadAdmin();
-  }catch(err){ say('#admMsg', 'err', err.message === 'bad_login' ? 'Şifre yanlış.' : err.message === 'forbidden' ? 'Bu hesabın yönetim yetkisi yok.' : errText(err)); }
-  finally{ btn.disabled = false; }
+  }catch(err){ if(isWait(err)) startWait('#admMsg', btn, err); else say('#admMsg', 'err', err.message === 'bad_login' ? 'Şifre yanlış.' : err.message === 'forbidden' ? 'Bu hesabın yönetim yetkisi yok.' : errText(err)); }
+  finally{ btn.disabled = !!waits['#admMsg']; }
 });
 // Şifre değiştirme: gizli anahtar tarayıcıda yeni şifreyle yeniden kilitlenir, yetkiler değişmez; diğer bilgisayarlardaki oturumlar kapanır
 const pwPane = on => { $('#pwForm').hidden = !on; $('#pwBtn').hidden = on; ['#cOld', '#cNew', '#cNew2'].forEach(i => { $(i).value = ''; }); if(on){ $('#cName').value = me ? me.name : ''; say('#cMsg', 'info', ''); $('#cOld').focus(); } };
@@ -598,8 +616,8 @@ $('#pwForm').addEventListener('submit', async e => {
     const out = await api('/password', { json: Object.assign({ name: me.name, auth, newAuth: n.auth, salt, iv: toB64(iv), encPriv }, device ? { device } : {}) });
     if(out.token) setTok(out.token);
     pwPane(false); say('#cMsg', 'ok', 'Şifren değişti. Diğer bilgisayarlardaki girişlerin kapandı.');
-  }catch(err){ say('#cMsg', 'err', err.message === 'bad_login' ? 'Şu anki şifren yanlış.' : errText(err)); }
-  finally{ btn.disabled = false; }
+  }catch(err){ if(isWait(err)) startWait('#cMsg', btn, err); else say('#cMsg', 'err', err.message === 'bad_login' ? 'Şu anki şifren yanlış.' : errText(err)); }
+  finally{ btn.disabled = !!waits['#cMsg']; }
 });
 $('#regForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -829,7 +847,7 @@ $('#admRefresh').addEventListener('click', () => loadAdmin());
 async function leave(tell){
   const d = await devLoad();
   if(tell && (d || adminTok)) api('/logout', { tok: adminTok || undefined, json:{ name: (d && d.name) || (me && me.name) || '', device: d ? d.token : '' } }).catch(() => {});
-  await devClear(); setTok(null);
+  await devClear(); setTok(null); Object.keys(waits).forEach(stopWait);
   me = null; acc = null; admUsers = []; admMe = null; editing = null; presets = [];
   data = null; cur = null; sel.clear(); $('#list').innerHTML = ''; $('#admPending').innerHTML = $('#admUsers').innerHTML = $('#admPresets').innerHTML = ''; $('#vCode').textContent = '';
   $('#viewer').hidden = true; $('#app').hidden = true; $('#lockCard').hidden = false; setTab('login'); pwPane(false); say('#cMsg', 'info', '');
