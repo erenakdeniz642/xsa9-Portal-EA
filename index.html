@@ -86,9 +86,9 @@ main.wide{max-width:1240px}
 .grp{font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 2px;display:flex;align-items:center;gap:10px;min-height:30px}
 .grp .gs{font-weight:500}
 .grp .btn:first-of-type{margin-left:auto}
-.grp .selall,.zipbar .selall{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.grp .selall,.zipbar .selall,.perm .selall{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink-2);cursor:pointer}
 .item .pick{display:flex;align-items:flex-start;gap:10px;min-width:0;cursor:pointer}
-.item .pick input,.grp .selall input,.zipbar .selall input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent);flex:none;cursor:pointer}
+.item .pick input,.grp .selall input,.zipbar .selall input,.perm .selall input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent);flex:none;cursor:pointer}
 .item.on{background:var(--accent-soft);border-radius:var(--radius-sm)}
 .grp:first-child{margin-top:0}
 .search{height:32px;width:220px;background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13px}
@@ -132,6 +132,13 @@ main.wide{max-width:1240px}
 .pg{font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer}
 .pi{display:flex;align-items:center;gap:6px;padding-left:20px;font-size:12.5px;cursor:pointer}
 .pi .badge{font-size:10px;padding:0 6px}
+.psec{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.pk{font-weight:800;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13.5px}
+.pi.flat{padding-left:0}
+.pchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px}
+.btn.chip{border-radius:999px}
+.btn.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.perm .pname{height:34px;width:min(280px,100%);background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13.5px;font-weight:600}
 .perm input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);margin:0;flex:none}
 [hidden]{display:none!important}
 @media (max-width:620px){.item{grid-template-columns:minmax(0,1fr)}.acts{flex-wrap:wrap}.search{width:100%}}
@@ -183,6 +190,7 @@ main.wide{max-width:1240px}
       <div id="staffNav" hidden>
         <div class="sgrp">Yönetim</div>
         <button class="nav" type="button" data-view="pending"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>Onay paneli</span><span class="cnt" id="panelCnt" hidden></span></button>
+        <button class="nav" type="button" data-view="presets" id="navPresets" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5l8 4.5 8-4.5"/></svg><span>Yetki paketleri</span><span class="nc" id="nc-presets"></span></button>
         <button class="nav" type="button" data-view="users"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 6.5a3 3 0 0 1 0 5.5M18 19a5 5 0 0 0-2.5-4.3"/></svg><span>Kullanıcılar</span><span class="nc" id="nc-users"></span></button>
       </div>
     </nav>
@@ -207,6 +215,7 @@ main.wide{max-width:1240px}
           <button class="btn small" type="button" id="admRefresh">Yenile</button></div>
         <div id="admPending"></div>
         <div id="admUsers"></div>
+        <div id="admPresets"></div>
         <span class="msg" id="admMsg" aria-live="polite"></span>
       </section>
 
@@ -277,14 +286,14 @@ function show(d){
   setView(view);
 }
 let view = 'all';
-const VIEW_TXT = { all:'Araçlarım', loader:'Yükleyiciler', script:"Script'ler", tool:'HTML araçları', pending:'Onay paneli', users:'Kullanıcılar' };
+const VIEW_TXT = { all:'Araçlarım', loader:'Yükleyiciler', script:"Script'ler", tool:'HTML araçları', pending:'Onay paneli', users:'Kullanıcılar', presets:'Yetki paketleri' };
 const VIEW_SUB = { loader:'Tampermonkey\'e bir kez kurulur, script\'i kendiliğinden günceller', script:'Tampermonkey · elle güncellenir', tool:'Tarayıcıda açılan araçlar' };
 function setView(v){
   view = v;
   document.querySelectorAll('#side .nav').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-  const adm = v === 'pending' || v === 'users';
+  const adm = v === 'pending' || v === 'users' || v === 'presets';
   $('#codeCard').hidden = adm; $('#adminCard').hidden = !adm;
-  if(adm){ $('#admTitle').textContent = VIEW_TXT[v]; $('#admPending').hidden = v !== 'pending'; $('#admUsers').hidden = v !== 'users'; $('#viewer').hidden = true; loadAdmin(); }
+  if(adm){ $('#admTitle').textContent = VIEW_TXT[v]; $('#admPending').hidden = v !== 'pending'; $('#admUsers').hidden = v !== 'users'; $('#admPresets').hidden = v !== 'presets'; editing = null; $('#viewer').hidden = true; loadAdmin(); }
   else { $('#viewTitle').textContent = VIEW_TXT[v]; renderList(); }
 }
 document.getElementById('side').addEventListener('click', e => { const b = e.target.closest('.nav'); if(b) setView(b.dataset.view); });
@@ -504,11 +513,15 @@ $('#regForm').addEventListener('submit', async e => {
 const fmtT = t => t ? new Date(t).toLocaleString('tr-TR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
 const KIND_TXT = { loader:'Yükleyici', script:'Script', tool:'HTML' };
 const groupOf = f => f.kind === 'tool' ? 'HTML araçları' : ((f.name.split(' - ')[0] || 'Diğer').trim());
-let admUsers = [], admMe = null, editing = null;
+let admUsers = [], admMe = null, editing = null, presets = [];
 const catalog = () => (data && data.files) || [];
-function groupsOf(files){ const m = new Map(); files.forEach(f => { const g = groupOf(f); if(!m.has(g)) m.set(g, []); m.get(g).push(f); }); return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')); }
-// Seçim (gruplar + tek dosyalar) → bugünkü dosya kimlikleri
-const idsForSpec = spec => catalog().filter(f => (spec.g || []).includes(groupOf(f)) || (spec.i || []).includes(f.id)).map(f => f.id).sort();
+const KINDS = [['loader', 'Yükleyiciler'], ['script', "Script'ler"], ['tool', 'HTML araçları']];
+const siteOf = f => f.kind === 'tool' ? 'Genel' : ((f.name.split(' - ')[0] || 'Diğer').trim());
+const shortName = f => f.kind === 'tool' ? f.name : (f.name.split(' - ').slice(1).join(' - ') || f.name);
+function groupsBy(files, fn){ const m = new Map(); files.forEach(f => { const g = fn(f); if(!m.has(g)) m.set(g, []); m.get(g).push(f); }); return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')); }
+// Seçim kuralı: '*' hepsi · 'tür:*' o türün hepsi · 'tür:site' (ör. loader:Rodeo) · eski biçim 'site' (her tür) · i: tek dosyalar
+const specHas = (spec, f) => { const g = (spec && spec.g) || []; return g.includes('*') || g.includes(f.kind + ':*') || g.includes(f.kind + ':' + siteOf(f)) || g.includes(groupOf(f)) || ((spec && spec.i) || []).includes(f.id); };
+const idsForSpec = spec => catalog().filter(f => specHas(spec, f)).map(f => f.id).sort();
 const isAdm = () => admMe && admMe.role === 'admin';
 // Onaylayıcı yalnız kendi dosyalarını verebilir; kendinden geniş yetkili kişiye ve onaylayıcılara dokunamaz
 const canEdit = u => u.role !== 'admin' && (isAdm() || (u.role === 'user' && (u.ids || []).every(id => acc.items && acc.items[id])));
@@ -521,16 +534,25 @@ function permSummary(u){
   if(u.role === 'admin') return 'Hepsi';
   if(!u.ids) return '<span class="badge wait">eski erişim: hepsi</span> <span class="hint">Yetkiler\'den seçip kaydet</span>';
   const ids = u.ids; if(!ids.length) return '<span class="hint">Yetki yok</span>';
-  const byId = new Map(catalog().map(f => [f.id, f])), gs = new Map();
-  ids.forEach(id => { const f = byId.get(id); const g = f ? groupOf(f) : '?'; gs.set(g, (gs.get(g) || 0) + 1); });
-  const full = new Set((u.spec && u.spec.g) || []);
-  return ids.length + ' dosya · ' + [...gs.entries()].map(([g, n]) => esc(g) + (full.has(g) ? ' (grup)' : ' ' + n)).join(', ');
+  return ids.length + ' dosya · ' + kindSummary(ids) + (presetOf(u) ? ' <span class="badge adm">' + esc(presetOf(u).name) + '</span>' : '');
 }
+function kindSummary(ids){
+  const byId = new Map(catalog().map(f => [f.id, f])), c = {};
+  ids.forEach(id => { const f = byId.get(id); if(f) c[f.kind] = (c[f.kind] || 0) + 1; });
+  return KINDS.filter(([k]) => c[k]).map(([k, l]) => l + ' ' + c[k]).join(', ') || '—';
+}
+// Kişinin yetkisi bir paketle birebir aynıysa o paket
+const presetOf = u => { const ids = (u.ids || []).slice().sort().join(); return ids ? presets.find(p => idsForSpec(p.spec).join() === ids) : null; };
 async function loadAdmin(keep){
   if(!adminTok) return;
   $('#staffNav').hidden = false; if(keep !== true) say('#admMsg', 'info', '');
-  try{ const r = await api('/admin/users', { tok: adminTok }); admUsers = r.users || []; admMe = r.me; }
+  try{
+    const r = await api('/admin/users', { tok: adminTok }); admUsers = r.users || []; admMe = r.me;
+    presets = (await api('/admin/presets', { tok: adminTok })).presets;
+    if(presets === null){ presets = isAdm() ? seedPresets() : []; if(isAdm() && presets.length) await savePresets(); }
+  }
   catch(err){ say('#admMsg', 'err', errText(err)); if(err.message === 'unauthorized'){ adminTok = null; try{ sessionStorage.removeItem(TOK_STORE); }catch(e){} } return; }
+  $('#navPresets').hidden = !isAdm(); $('#nc-presets').textContent = presets.length || '';
   if(isAdm()) await syncGroups();
   renderAdmin();
   const n = admUsers.filter(u => u.status === 'pending').length;
@@ -541,7 +563,7 @@ async function loadAdmin(keep){
 async function syncGroups(){
   let n = 0;
   for(const u of admUsers){
-    if(u.status !== 'active' || u.role === 'admin' || !u.spec || !(u.spec.g || []).length) continue;
+    if(u.status !== 'active' || u.role === 'admin' || !u.spec || !(u.spec.g || []).length) continue;   // grup / tür kuralı olanlar
     const want = idsForSpec(u.spec), have = (u.ids || []).slice().sort();
     if(want.join() === have.join()) continue;
     try{ await api('/admin/perms', { tok: adminTok, json:{ name: u.name, ids: want, spec: u.spec, grant: await grantFor(u.pub, await grantPayload(want)) } }); u.ids = want; n++; }catch(e){}
@@ -553,7 +575,7 @@ function renderAdmin(){
   $('#admInfo').textContent = act.length + ' kullanıcı' + (pend.length ? ' · ' + pend.length + ' onay bekliyor' : '') + (isAdm() ? '' : ' · onaylayıcı olarak yalnız kendi dosyalarını verebilirsin');
   $('#admPending').innerHTML = (pend.length
     ? '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>İstek</th><th></th></tr></thead><tbody>' + pend.map(u => `<tr><td><b>${esc(u.name)}</b> ${u.renew ? '<span class="badge adm">şifre yeniledi</span>' : '<span class="badge wait">bekliyor</span>'}</td><td>${fmtT(u.at)}</td><td class="a">${u.renew && !canEdit(u) ? '<span class="hint">Yalnız admin onaylayabilir</span>' : `<button class="btn small danger" type="button" data-u="reject" data-n="${esc(u.name)}">Reddet</button>`
-      + (u.renew && u.ids && canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkileri değiştir</button><button class="btn small primary" type="button" data-u="reapprove" data-n="${esc(u.name)}">Aynı yetkilerle onayla</button>` : u.renew && !canEdit(u) ? '' : `<button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button>`)}</td></tr>${editing === u.name ? '<tr><td colspan="3">' + editorHtml(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
+      + (u.renew && u.ids && canEdit(u) ? `<button class="btn small" type="button" data-u="edit" data-n="${esc(u.name)}">Yetkileri değiştir</button><button class="btn small primary" type="button" data-u="reapprove" data-n="${esc(u.name)}">Aynı yetkilerle onayla</button>` : u.renew && !canEdit(u) ? '' : `<button class="btn small primary" type="button" data-u="edit" data-n="${esc(u.name)}">Yetki seç ve onayla</button>`)}</td></tr>${editing === 'u:' + u.name ? '<tr><td colspan="3">' + userEditor(u) + '</td></tr>' : ''}`).join('') + '</tbody></table>'
     : '<div class="sub">Bekleyen kayıt isteği yok.</div>');
   $('#admUsers').innerHTML = '<table class="utbl"><thead><tr><th>Kullanıcı adı</th><th>Yetki</th><th>Onay</th><th></th></tr></thead><tbody>' + act.map(u => {
     const rs = u.status === 'reset';
@@ -562,43 +584,113 @@ function renderAdmin(){
       + (isAdm() && u.role !== 'admin' ? `<button class="btn small" type="button" data-u="role" data-n="${esc(u.name)}">${u.role === 'approver' ? 'Onaylayıcılığı al' : 'Onaylayıcı yap'}</button><button class="btn small danger" type="button" data-u="remove" data-n="${esc(u.name)}">Kaldır</button>` : '');
     const rsTxt = rs ? ' <span class="badge wait" title="Sıfırlayan: ' + esc(u.reset.by || '') + '">' + (u.reset.until < Date.now() ? 'sıfırlama süresi doldu' : 'şifre sıfırlandı · ' + fmtT(u.reset.until) + '\'e kadar') + '</span>' : '';
     return `<tr><td><b>${esc(u.name)}</b>${ROLE_TXT[u.role] ? ' <span class="badge adm">' + ROLE_TXT[u.role] + '</span>' : ''}${rsTxt}</td><td>${permSummary(u)}</td><td>${fmtT(u.approvedAt)}${u.approvedBy ? ' <span class="hint">· ' + esc(u.approvedBy) + '</span>' : ''}</td><td class="a">${btns}</td></tr>`
-      + (editing === u.name ? '<tr><td colspan="4">' + editorHtml(u) + '</td></tr>' : '');
+      + (editing === 'u:' + u.name ? '<tr><td colspan="4">' + userEditor(u) + '</td></tr>' : '');
   }).join('') + '</tbody></table>';
+  if(isAdm()) renderPresets(); else $('#admPresets').innerHTML = '';
   syncEditorState();
 }
-// Yetki seçici: gruplar (tümü seçilirse ileride eklenenler de verilir — yalnız admin) + tek tek dosyalar
-function editorHtml(u){
-  const has = new Set(u.ids || []), fullG = new Set((u.spec && u.spec.g) || []);
-  const gs = groupsOf(catalog());
-  return `<div class="perm" data-for="${esc(u.name)}"><div class="row" style="margin-bottom:6px"><b>${esc(u.name)} · yetkiler</b><span class="hint">${isAdm() ? 'Grubun tümü seçiliyse o gruba ileride eklenen dosyalar da kendiliğinden verilir.' : 'Yalnız kendi yetkili olduğun dosyaları verebilirsin.'}</span></div>
-    <label class="selall"><input type="checkbox" data-pg="*"> Tümü</label>
-    <div class="pgrid">${gs.map(([g, fs]) => `<div class="pgroup"><label class="pg"><input type="checkbox" data-pg="${esc(g)}"> ${esc(g)} <span class="hint">${fs.length}</span></label>`
-      + fs.map(f => `<label class="pi"><input type="checkbox" data-pi="${f.id}" data-g="${esc(g)}"${has.has(f.id) || fullG.has(g) ? ' checked' : ''}> ${esc(f.name)} <span class="badge">${KIND_TXT[f.kind] || f.kind}</span></label>`).join('') + '</div>').join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn small" type="button" data-u="cancel">Vazgeç</button><button class="btn small primary" type="button" data-u="save" data-n="${esc(u.name)}">${u.status === 'pending' ? 'Onayla' : 'Kaydet'}</button><span class="hint" id="permCount"></span></div></div>`;
+// Hazır paketler (ilk açılışta; admin değiştirebilir / silebilir)
+function seedPresets(){
+  const cat = catalog(), sefN = ['Rodeo - Dwell Monitor (Şef)', 'Ledger - Adet Takip'];
+  const sef = cat.filter(f => sefN.includes(f.name)).map(f => f.id);
+  const flow = cat.filter(f => f.kind !== 'tool' && !sefN.includes(f.name) && siteOf(f) !== 'AFT-X').map(f => f.id);
+  return [{ id:'sef', name:'Şef', builtin:true, spec:{ g:[], i:sef } }, { id:'flow', name:'Flow', builtin:true, spec:{ g:['tool:*'], i:flow } }];
+}
+async function savePresets(){ await api('/admin/presets', { tok: adminTok, json:{ presets: presets.map(p => ({ id:p.id, name:p.name, spec:p.spec, builtin:!!p.builtin })) } }); }
+// Yetki seçici: türe göre (Yükleyiciler / Script'ler / HTML araçları), içinde siteye göre (Rodeo, Ledger…).
+// t: { key, title, ids:Set, spec, mode:'user'|'preset', pending, pname }
+function editorHtml(t){
+  const cat = catalog(), on = f => t.ids.has(f.id) || specHas(t.spec, f);
+  const head = t.mode === 'preset'
+    ? `<div class="row" style="margin-bottom:8px"><input type="text" class="pname" value="${esc(t.pname || '')}" placeholder="Paket adı (ör. Şef)" maxlength="40" aria-label="Paket adı"><span class="hint">Türün ya da sitenin tümü seçiliyse oraya ileride eklenen dosyalar da pakete girer.</span></div>`
+    : `<div class="row" style="margin-bottom:6px"><b>${esc(t.title)} · yetkiler</b><span class="hint">${isAdm() ? 'Türün ya da sitenin tümü seçiliyse oraya ileride eklenen dosyalar da kendiliğinden verilir.' : 'Yalnız kendi yetkili olduğun dosyaları verebilirsin.'}</span></div>`
+      + (presets.length ? `<div class="pchips"><span class="hint">Paket uygula:</span>${presets.map(p => `<button class="btn small chip" type="button" data-u="apply" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div>` : '');
+  const secs = KINDS.map(([k, lbl]) => {
+    const fs = cat.filter(f => f.kind === k); if(!fs.length) return '';
+    return `<div class="psec"><label class="pk"><input type="checkbox" data-pk="${k}"> ${lbl} <span class="hint">${fs.length}</span></label><div class="pgrid">`
+      + groupsBy(fs, siteOf).map(([st, ss]) => `<div class="pgroup">${k === 'tool' ? '' : `<label class="pg"><input type="checkbox" data-pg="${k}:${esc(st)}"> ${esc(st)} <span class="hint">${ss.length}</span></label>`}`
+        + ss.map(f => `<label class="pi${k === 'tool' ? ' flat' : ''}"><input type="checkbox" data-pi="${f.id}" data-k="${k}" data-g="${k}:${esc(st)}"${on(f) ? ' checked' : ''}> ${esc(shortName(f))}</label>`).join('') + '</div>').join('')
+      + '</div></div>';
+  }).join('');
+  const foot = t.mode === 'preset'
+    ? `<button class="btn small" type="button" data-u="cancel">Vazgeç</button><button class="btn small primary" type="button" data-u="psave" data-p="${esc(t.key.slice(2))}">Paketi kaydet</button>`
+    : `<button class="btn small" type="button" data-u="cancel">Vazgeç</button>${isAdm() ? '<button class="btn small" type="button" data-u="asPreset" title="Bu seçimi adıyla yeni paket olarak sakla">Paket olarak kaydet</button>' : ''}<button class="btn small primary" type="button" data-u="save" data-n="${esc(t.title)}">${t.pending ? 'Onayla' : 'Kaydet'}</button>`;
+  return `<div class="perm" data-key="${esc(t.key)}">${head}<label class="selall"><input type="checkbox" data-pall="1"> Tümü</label>${secs}<div class="row" style="margin-top:10px">${foot}<span class="hint" id="permCount"></span></div></div>`;
+}
+const userEditor = u => editorHtml({ key:'u:' + u.name, title:u.name, ids:new Set(u.ids || []), spec:u.spec, mode:'user', pending:u.status === 'pending' });
+// Editördeki seçim → kimlikler + seçim kuralı (admin: tür/site tümüyse kural, kalanlar tek tek; onaylayıcı: hep tek tek)
+function editorSel(ed){
+  const ids = [...ed.querySelectorAll('[data-pi]:checked')].map(x => x.dataset.pi).sort();
+  if(!isAdm()) return { ids, spec:{ g:[], i:ids } };
+  const g = [], covered = new Set();
+  KINDS.forEach(([k]) => {
+    const items = [...ed.querySelectorAll('[data-pi][data-k="' + k + '"]')]; if(!items.length) return;
+    if(items.every(x => x.checked)){ g.push(k + ':*'); items.forEach(x => covered.add(x.dataset.pi)); return; }
+    ed.querySelectorAll('[data-pg^="' + k + ':"]').forEach(pg => {
+      const its = [...ed.querySelectorAll('[data-pi][data-g="' + CSS.escape(pg.dataset.pg) + '"]')];
+      if(its.length && its.every(x => x.checked)){ g.push(pg.dataset.pg); its.forEach(x => covered.add(x.dataset.pi)); }
+    });
+  });
+  return { ids, spec:{ g, i: ids.filter(id => !covered.has(id)) } };
 }
 function syncEditorState(){
   const ed = document.querySelector('#adminCard .perm'); if(!ed) return;
-  let all = 0, on = 0;
-  ed.querySelectorAll('[data-pg]').forEach(gb => {
-    if(gb.dataset.pg === '*') return;
-    const items = [...ed.querySelectorAll('[data-pi][data-g="' + CSS.escape(gb.dataset.pg) + '"]')], c = items.filter(x => x.checked).length;
-    gb.checked = c === items.length && c > 0; gb.indeterminate = c > 0 && c < items.length; all += items.length; on += c;
-  });
-  const t = ed.querySelector('[data-pg="*"]'); t.checked = on === all && all > 0; t.indeterminate = on > 0 && on < all;
-  $('#permCount').textContent = on + ' / ' + all + ' dosya seçili';
+  const tri = (box, items) => { const c = items.filter(x => x.checked).length; box.checked = c === items.length && c > 0; box.indeterminate = c > 0 && c < items.length; return c; };
+  ed.querySelectorAll('[data-pg]').forEach(b => tri(b, [...ed.querySelectorAll('[data-pi][data-g="' + CSS.escape(b.dataset.pg) + '"]')]));
+  ed.querySelectorAll('[data-pk]').forEach(b => tri(b, [...ed.querySelectorAll('[data-pi][data-k="' + b.dataset.pk + '"]')]));
+  const all = [...ed.querySelectorAll('[data-pi]')], on = tri(ed.querySelector('[data-pall]'), all);
+  const cur = all.filter(x => x.checked).map(x => x.dataset.pi).sort().join();
+  ed.querySelectorAll('[data-u=apply]').forEach(c => { const p = presets.find(x => x.id === c.dataset.p); c.classList.toggle('on', !!p && cur === idsForSpec(p.spec).filter(id => all.some(x => x.dataset.pi === id)).join()); });
+  $('#permCount').textContent = on + ' / ' + all.length + ' dosya seçili';
 }
 $('#adminCard').addEventListener('change', e => {
-  const t = e.target; if(!t.closest('.perm')) return;
-  const ed = t.closest('.perm');
-  if(t.dataset.pg === '*') ed.querySelectorAll('[data-pi]').forEach(x => { x.checked = t.checked; });
-  else if(t.dataset.pg) ed.querySelectorAll('[data-pi][data-g="' + CSS.escape(t.dataset.pg) + '"]').forEach(x => { x.checked = t.checked; });
+  const t = e.target, ed = t.closest('.perm'); if(!ed) return;
+  const set = sel => ed.querySelectorAll(sel).forEach(x => { x.checked = t.checked; });
+  if(t.dataset.pall) set('[data-pi]');
+  else if(t.dataset.pk) set('[data-pi][data-k="' + t.dataset.pk + '"]');
+  else if(t.dataset.pg) set('[data-pi][data-g="' + CSS.escape(t.dataset.pg) + '"]');
   syncEditorState();
 });
+// Paketler görünümü (yalnız admin)
+function renderPresets(){
+  const rows = presets.map(p => { const ids = idsForSpec(p.spec);
+    return `<tr><td><b>${esc(p.name)}</b>${p.builtin ? ' <span class="badge">hazır</span>' : ''}</td><td>${ids.length} dosya · ${kindSummary(ids)}</td><td>${admUsers.filter(u => u.status !== 'pending' && presetOf(u) && presetOf(u).id === p.id).length || '—'}</td><td class="a"><button class="btn small" type="button" data-u="pedit" data-p="${esc(p.id)}">Düzenle</button><button class="btn small danger" type="button" data-u="pdel" data-p="${esc(p.id)}">Sil</button></td></tr>`
+      + (editing === 'p:' + p.id ? '<tr><td colspan="4">' + editorHtml({ key:'p:' + p.id, ids:new Set(), spec:p.spec, mode:'preset', pname:p.name }) + '</td></tr>' : ''); }).join('');
+  $('#admPresets').innerHTML = `<div class="row" style="margin-bottom:8px"><span class="hint">Paketler onay ve yetki ekranında tek tıkla uygulanır. Hazır paketleri de değiştirebilir ya da silebilirsin.</span><div class="spacer"></div><button class="btn small primary" type="button" data-u="pnew">Yeni paket</button></div>`
+    + (editing === 'p:new' ? editorHtml({ key:'p:new', ids:new Set(), spec:{ g:[], i:[] }, mode:'preset', pname:'' }) : '')
+    + (presets.length ? '<table class="utbl"><thead><tr><th>Paket</th><th>İçerik</th><th>Kullanan</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>' : '<div class="sub">Henüz paket yok.</div>');
+}
 $('#adminCard').addEventListener('click', async e => {
   const b = e.target.closest('button[data-u]'); if(!b || !adminTok) return;
   const name = b.dataset.n, act = b.dataset.u, u = admUsers.find(x => x.name === name);
-  if(act === 'edit'){ editing = editing === name ? null : name; renderAdmin(); return; }
+  if(act === 'edit'){ editing = editing === 'u:' + name ? null : 'u:' + name; renderAdmin(); return; }
   if(act === 'cancel'){ editing = null; renderAdmin(); return; }
+  if(act === 'pnew'){ editing = editing === 'p:new' ? null : 'p:new'; renderAdmin(); return; }
+  if(act === 'pedit'){ editing = editing === 'p:' + b.dataset.p ? null : 'p:' + b.dataset.p; renderAdmin(); return; }
+  if(act === 'apply'){
+    const p = presets.find(x => x.id === b.dataset.p), ed = b.closest('.perm'); if(!p) return;
+    const byId = new Map(catalog().map(f => [f.id, f]));
+    ed.querySelectorAll('[data-pi]').forEach(x => { const f = byId.get(x.dataset.pi); x.checked = !!f && specHas(p.spec, f); });
+    syncEditorState(); return;
+  }
+  if(act === 'pdel'){
+    const p = presets.find(x => x.id === b.dataset.p); if(!p || !confirm('"' + p.name + '" paketi silinsin mi? Bu paketle yetki verilen kişilerin yetkileri değişmez.')) return;
+    presets = presets.filter(x => x !== p);
+    try{ await savePresets(); say('#admMsg', 'ok', '"' + p.name + '" paketi silindi.'); }catch(err){ say('#admMsg', 'err', errText(err)); }
+    loadAdmin(true); return;
+  }
+  if(act === 'psave' || act === 'asPreset'){
+    const ed = b.closest('.perm'), { ids, spec } = editorSel(ed);
+    let nm = act === 'psave' ? ed.querySelector('.pname').value.trim() : (prompt('Paket adı (ör. Şef, Flow, Vardiya amiri):') || '').trim();
+    if(!nm){ if(act === 'psave') say('#admMsg', 'err', 'Paket adını yaz.'); return; }
+    if(!ids.length){ say('#admMsg', 'err', 'Pakete en az bir dosya seç.'); return; }
+    const pid = act === 'psave' ? b.dataset.p : 'new';
+    if(presets.some(x => x.name.toLocaleLowerCase('tr') === nm.toLocaleLowerCase('tr') && x.id !== pid)){ say('#admMsg', 'err', 'Bu adla bir paket zaten var.'); return; }
+    if(pid !== 'new'){ const p = presets.find(x => x.id === pid); p.name = nm; p.spec = spec; }
+    else presets.push({ id: 'p' + Date.now().toString(36), name: nm, spec });
+    try{ await savePresets(); say('#admMsg', 'ok', '"' + nm + '" paketi kaydedildi (' + ids.length + ' dosya).'); if(act === 'psave') editing = null; }catch(err){ say('#admMsg', 'err', errText(err)); }
+    loadAdmin(true); return;
+  }
   if(act === 'reject' && !confirm('Kayıt isteği reddedilsin mi: ' + name)) return;
   if(act === 'remove' && !confirm('Kullanıcı kaldırılsın mı: ' + name)) return;
   if(act === 'reset' && !confirm(name + ' için şifre sıfırlansın mı?\n\nEski şifresi hemen geçersiz olur. 24 saat içinde giriş ekranındaki "Kayıt ol"dan aynı kullanıcı adıyla yeni şifresini belirlemeli; sonra onay panelinden onaylarsın. Yetkileri korunur.')) return;
@@ -606,9 +698,7 @@ $('#adminCard').addEventListener('click', async e => {
   b.disabled = true;
   try{
     if(act === 'save'){
-      const ed = b.closest('.perm'), ids = [...ed.querySelectorAll('[data-pi]:checked')].map(x => x.dataset.pi).sort();
-      const g = isAdm() ? [...ed.querySelectorAll('[data-pg]:checked')].map(x => x.dataset.pg).filter(x => x !== '*') : [];
-      const gset = new Set(g), spec = { g, i: ids.filter(id => { const f = catalog().find(x => x.id === id); return !f || !gset.has(groupOf(f)); }) };
+      const { ids, spec } = editorSel(b.closest('.perm'));
       await api(u.status === 'pending' ? '/admin/approve' : '/admin/perms', { tok: adminTok, json:{ name, ids, spec, grant: await grantFor(u.pub, await grantPayload(ids)) } });
       editing = null; say('#admMsg', 'ok', name + (u.status === 'pending' ? ' onaylandı' : ' yetkileri kaydedildi') + ' (' + ids.length + ' dosya).');
     } else if(act === 'reapprove'){
