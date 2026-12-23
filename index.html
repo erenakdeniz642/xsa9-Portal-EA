@@ -119,13 +119,12 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
   <section class="card" id="lockCard">
     <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Kodlar</h2>
     <div class="sub" style="margin-bottom:12px">Yükleyiciler, script'lerin ve araçların kodları şifreli saklanır; görmek ve indirmek için giriş yap.</div>
-    <div class="tabs" role="tablist"><button type="button" class="on" data-tab="login">Giriş</button><button type="button" data-tab="reg">Kayıt ol</button><button type="button" data-tab="setup" hidden>Admin kurulumu</button></div>
+    <div class="tabs" role="tablist"><button type="button" class="on" data-tab="login">Giriş</button><button type="button" data-tab="reg">Kayıt ol</button></div>
     <form class="lock" id="loginForm" autocomplete="on" data-pane="login">
       <input type="text" id="lName" placeholder="Kullanıcı adı" autocomplete="username" aria-label="Kullanıcı adı" autocapitalize="off" spellcheck="false">
       <input type="password" id="lPw" placeholder="Şifre" autocomplete="current-password" aria-label="Şifre">
       <div class="row"><label class="chk"><input type="checkbox" id="lRemember"> Bu bilgisayarda hatırla</label></div>
       <div class="row"><button class="btn primary" type="submit">Giriş</button><span class="msg" id="lMsg" aria-live="polite"></span></div>
-      <div class="row"><button class="lnk" type="button" id="toShared">Ortak şifreyle aç</button></div>
     </form>
     <form class="lock" id="regForm" autocomplete="off" data-pane="reg" hidden>
       <input type="text" id="rName" placeholder="Kullanıcı adı" autocomplete="username" aria-label="Kullanıcı adı" autocapitalize="off" spellcheck="false">
@@ -134,22 +133,6 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
       <input type="password" id="rPw2" placeholder="Şifre tekrar" autocomplete="new-password" aria-label="Şifre tekrar">
       <div class="hint">Şifren hiçbir yere gönderilmez; unutursan yeniden kayıt olman gerekir.</div>
       <div class="row"><button class="btn primary" type="submit">Kayıt isteği gönder</button><span class="msg" id="rMsg" aria-live="polite"></span></div>
-    </form>
-    <form class="lock" id="setupForm" autocomplete="off" data-pane="setup" hidden>
-      <div class="hint">Bir kez yapılır: ortak şifreyi bilen kişi admin hesabını kurar. Admin, kayıt isteklerini onaylar.</div>
-      <input type="password" id="sShared" placeholder="Ortak şifre" autocomplete="off" aria-label="Ortak şifre">
-      <input type="text" id="sName" placeholder="Admin kullanıcı adı" autocomplete="username" aria-label="Admin kullanıcı adı" autocapitalize="off" spellcheck="false">
-      <input type="password" id="sPw" placeholder="Admin şifresi (en az 10 karakter)" autocomplete="new-password" aria-label="Admin şifresi">
-      <input type="password" id="sPw2" placeholder="Admin şifresi tekrar" autocomplete="new-password" aria-label="Admin şifresi tekrar">
-      <div class="row"><button class="btn primary" type="submit">Admin hesabını kur</button><span class="msg" id="sMsg" aria-live="polite"></span></div>
-    </form>
-    <form class="lock" id="lockForm" autocomplete="off" data-pane="shared" hidden>
-      <input type="password" id="pw" placeholder="Ortak şifre" autocomplete="current-password" aria-label="Ortak şifre">
-      <div class="row">
-        <label class="chk"><input type="checkbox" id="remember"> Bu bilgisayarda hatırla</label>
-      </div>
-      <div class="row"><button class="btn primary" type="submit" id="unlockBtn">Aç</button><span class="msg" id="lockMsg" aria-live="polite"></span></div>
-      <div class="row"><button class="lnk" type="button" id="toLogin">Kullanıcı adıyla giriş</button></div>
     </form>
   </section>
 
@@ -209,14 +192,6 @@ async function openWithKey(raw){
   const plain = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(enc.iv) }, k, b64(enc.ct));
   const txt = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   return JSON.parse(txt);
-}
-async function unwrap(pw){
-  let w;
-  try{ w = await getJson('anahtar.json'); }catch(e){ throw new Error('nopw'); }
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  const kek = await crypto.subtle.deriveKey({ name:'PBKDF2', hash:'SHA-256', salt:b64(w.salt), iterations:w.iter }, base, { name:'AES-GCM', length:256 }, false, ['decrypt']);
-  try{ return await crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(w.iv) }, kek, b64(w.ct)); }
-  catch(e){ throw new Error('badpw'); }
 }
 function show(d){
   data = d;
@@ -353,8 +328,8 @@ async function openGrant(r, key){
   return crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(r.grant.iv) }, k, b64(r.grant.ct));
 }
 const ERR = { net:'Sunucuya ulaşılamadı; bağlantını kontrol et.', bad_login:'Kullanıcı adı ya da şifre yanlış.', locked:'Çok fazla hatalı deneme; 15 dakika sonra tekrar dene.',
-  name_taken:'Bu kullanıcı adı alınmış.', bad_name:'Kullanıcı adı uygun değil.', bad_proof:'Ortak şifre doğrulanamadı.', admin_exists:'Admin hesabı zaten kurulu.',
-  unauthorized:'Admin oturumu sona erdi; çıkış yapıp yeniden gir.', too_many:'Şu an yeni kayıt alınamıyor.', badpw:'Ortak şifre yanlış.', nopw:'Ortak şifre belirlenmemiş.' };
+  name_taken:'Bu kullanıcı adı alınmış.', bad_name:'Kullanıcı adı uygun değil.',
+  unauthorized:'Admin oturumu sona erdi; çıkış yapıp yeniden gir.', too_many:'Şu an yeni kayıt alınamıyor.' };
 const say = (id, cls, t) => { const m = $(id); m.className = 'msg ' + cls; m.textContent = t; };
 const errText = e => ERR[e.message] || ('Bir sorun oldu (' + e.message + ').');
 function setTab(t){
@@ -362,9 +337,6 @@ function setTab(t){
   document.querySelectorAll('#lockCard [data-pane]').forEach(f => { f.hidden = f.dataset.pane !== t; });
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(b) setTab(b.dataset.tab); });
-$('#toShared').addEventListener('click', () => { document.querySelectorAll('.tabs [data-tab]').forEach(b => b.classList.remove('on')); document.querySelectorAll('#lockCard [data-pane]').forEach(f => { f.hidden = f.dataset.pane !== 'shared'; }); });
-$('#toLogin').addEventListener('click', () => setTab('login'));
-api('/status').then(s => { if(s && s.admin === false) document.querySelector('[data-tab=setup]').hidden = false; }).catch(() => {});
 
 function showWho(){
   const w = $('#who');
@@ -409,38 +381,6 @@ $('#regForm').addEventListener('submit', async e => {
     say('#rMsg', 'ok', 'Kayıt isteğin gönderildi. Admin onaylayınca bu kullanıcı adı ve şifreyle girebilirsin.');
   }catch(err){ say('#rMsg', 'err', errText(err)); }
   finally{ btn.disabled = false; }
-});
-$('#setupForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const name = $('#sName').value.trim().toLowerCase(), pw = $('#sPw').value;
-  if(!NAME_RE.test(name)){ say('#sMsg', 'err', 'Kullanıcı adı 3–32 karakter olmalı: küçük harf, rakam, nokta, tire, alt çizgi.'); return; }
-  if(pw.length < 10){ say('#sMsg', 'err', 'Şifre en az 10 karakter olmalı.'); return; }
-  if(pw !== $('#sPw2').value){ say('#sMsg', 'err', 'Şifreler aynı değil.'); return; }
-  const btn = e.submitter || $('#setupForm button[type=submit]'); btn.disabled = true; say('#sMsg', 'info', 'Kuruluyor…');
-  try{
-    const raw = await unwrap($('#sShared').value);
-    const rec = await newRecord(name, pw);
-    const proof = hexOf(await crypto.subtle.digest('SHA-256', new Uint8Array([...te.encode('xsa9-admin-setup'), ...new Uint8Array(raw)])));
-    await api('/admin/setup', { json: Object.assign(rec, { proof, grant: await grantFor(rec.pub, raw) }) });
-    $('#sShared').value = $('#sPw').value = $('#sPw2').value = '';
-    document.querySelector('[data-tab=setup]').hidden = true;
-    $('#lName').value = name; setTab('login'); say('#lMsg', 'ok', 'Admin hesabı kuruldu. Şimdi giriş yap.');
-  }catch(err){ say('#sMsg', 'err', errText(err)); }
-  finally{ btn.disabled = false; }
-});
-$('#lockForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const pw = $('#pw').value, msg = $('#lockMsg');
-  if(!pw){ msg.className = 'msg err'; msg.textContent = 'Şifreyi yaz.'; return; }
-  msg.className = 'msg info'; msg.textContent = 'Açılıyor…'; $('#unlockBtn').disabled = true;
-  try{
-    const raw = await unwrap(pw);
-    $('#pw').value = ''; msg.textContent = '';
-    await enter(raw, null, $('#remember').checked);
-  }catch(err){
-    msg.className = 'msg err';
-    msg.textContent = err.message === 'badpw' ? 'Şifre yanlış.' : err.message === 'nopw' ? 'Şifre henüz belirlenmedi.' : 'Kodlar yüklenemedi (' + err.message + ').';
-  }finally{ $('#unlockBtn').disabled = false; }
 });
 
 // ---- Admin paneli ----
