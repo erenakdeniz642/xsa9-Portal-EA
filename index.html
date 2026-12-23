@@ -96,6 +96,19 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
 .utbl td.a .btn{margin-left:6px}
 .btn.danger{color:var(--red);border-color:var(--red-soft)}
 .btn.danger:hover{background:var(--red-soft)}
+#panelBtn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.cnt{min-width:18px;height:18px;border-radius:999px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+.prof{position:relative}
+.avatar{width:34px;height:34px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.avatar.big{width:40px;height:40px;font-size:16px}
+.pmenu{position:absolute;right:0;top:calc(100% + 8px);width:300px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 32px rgba(15,27,45,.16);padding:14px;z-index:20}
+.pmenu .ph{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pmenu .pn{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmenu .pr{display:flex;flex-direction:column;gap:7px;padding:10px 0}
+.prow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
+.prow span{color:var(--muted)}
+.pgs{display:flex;flex-wrap:wrap;gap:4px}
+.pmenu .pf{display:flex;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--line)}
 .perm{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin:4px 0 6px}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px;margin-top:8px}
 .pgroup{display:flex;flex-direction:column;gap:3px}
@@ -112,17 +125,18 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
   <div class="logo">X9</div>
   <div><h1>XSA9 Portal EA</h1><div class="sub" id="upd">Araçlar ve kodlar</div></div>
   <div class="spacer"></div>
+  <button class="btn small" id="panelBtn" type="button" hidden aria-expanded="false">Onay paneli <span class="cnt" id="panelCnt" hidden></span></button>
   <button class="btn ghost small" id="themeBtn" type="button" title="Açık / koyu tema">Tema</button>
+  <div class="prof" id="prof" hidden>
+    <button class="avatar" id="profBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Profil"></button>
+    <div class="pmenu" id="profMenu" hidden role="menu">
+      <div class="ph"><span class="avatar big" id="pAv"></span><div style="min-width:0"><div class="pn" id="pName"></div><div id="pRole"></div></div></div>
+      <div class="pr" id="pRows"></div>
+      <div class="pf"><button class="btn small danger" id="lockBtn" type="button" title="Bu bilgisayarda hatırlanan giriş de silinir">Çıkış</button></div>
+    </div>
+  </div>
 </header>
 <main>
-  <section class="card tool">
-    <div class="txt">
-      <h2>TRB Follow Up Rapor Aracı <span class="ver" id="trbVer"></span></h2>
-      <div class="sub">Saatlik TRB Follow Up Excel raporu. Çalışma ve kayıtlar bu tarayıcıda saklanır.</div>
-    </div>
-    <a class="btn primary" href="trb/" target="_blank" rel="noopener">Aç</a>
-  </section>
-
   <section class="card" id="lockCard">
     <h2><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Kodlar</h2>
     <div class="sub" style="margin-bottom:12px">Yükleyiciler, script'lerin ve araçların kodları şifreli saklanır; görmek ve indirmek için giriş yap.</div>
@@ -144,8 +158,8 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
   </section>
 
   <section class="card" id="adminCard" hidden>
-    <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Kullanıcılar</h2><span class="sub" id="admInfo"></span><div class="spacer"></div>
-      <button class="btn small" type="button" id="admRefresh">Yenile</button></div>
+    <div class="row" style="margin-bottom:10px"><h2 style="margin:0">Onay paneli</h2><span class="sub" id="admInfo"></span><div class="spacer"></div>
+      <button class="btn small" type="button" id="admRefresh">Yenile</button><button class="btn small" type="button" id="admClose">Kapat</button></div>
     <div id="admPending"></div>
     <div id="admUsers" style="margin-top:12px"></div>
     <span class="msg" id="admMsg" aria-live="polite"></span>
@@ -153,10 +167,9 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
 
   <section class="card" id="codeCard" hidden>
     <div class="row" style="margin-bottom:10px">
-      <h2 style="margin:0">Kodlar</h2><span class="sub" id="codeInfo"></span><span class="who" id="who" hidden></span>
+      <h2 style="margin:0">Kodlar</h2><span class="sub" id="codeInfo"></span>
       <div class="spacer"></div>
       <input class="search" id="q" placeholder="Ara…" aria-label="Kodlarda ara">
-      <button class="btn small" id="lockBtn" type="button" title="Kodları kapat; bu bilgisayarda hatırlanan girişi sil">Çıkış</button>
     </div>
     <div class="list" id="list"></div>
   </section>
@@ -189,7 +202,6 @@ $('#themeBtn').addEventListener('click', () => {
 
 const getJson = async u => { const r = await fetch(u + '?t=' + Date.now(), { cache:'no-store' }); if(!r.ok) throw new Error(r.status); return r.json(); };
 getJson('surum.json').then(s => {
-  $('#trbVer').textContent = 'V' + s.trb;
   $('#upd').textContent = 'Son güncelleme ' + new Date(s.at).toLocaleString('tr-TR', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
 }).catch(() => {});
 
@@ -239,7 +251,7 @@ function renderList(){
     return `<div class="grp">${title}${head}</div>` + rows.map(({ f, i }) => `<div class="item${kind === 'loader' && sel.has(f.file) ? ' on' : ''}">${kind === 'loader'
       ? `<label class="pick"><input type="checkbox" data-a="pick" data-i="${i}"${sel.has(f.file) ? ' checked' : ''} aria-label="${esc(f.name)} seç"><div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div></label>`
       : `<div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div>`}
-      <span></span><div class="acts"><button class="btn small" type="button" data-a="view" data-i="${i}">Kod</button><button class="btn small" type="button" data-a="copy" data-i="${i}">Kopyala</button><button class="btn small" type="button" data-a="dl" data-i="${i}">İndir</button></div></div>`).join('');
+      <span></span><div class="acts">${f.kind === 'tool' ? `<button class="btn small primary" type="button" data-a="open" data-i="${i}" title="Aracı yeni sekmede aç">Aç</button>` : ''}<button class="btn small" type="button" data-a="view" data-i="${i}">Kod</button><button class="btn small" type="button" data-a="copy" data-i="${i}">Kopyala</button><button class="btn small" type="button" data-a="dl" data-i="${i}">İndir</button></div></div>`).join('');
   }).join('') || (data.files.length ? '<div class="sub">Eşleşen dosya yok.</div>' : '<div class="sub">Henüz sana açılmış dosya yok. Admin yetki verince burada görünür.</div>');
 }
 async function copy(f, btn){
@@ -293,6 +305,7 @@ $('#list').addEventListener('click', e => {
     return;
   }
   const f = data.files[+b.dataset.i];
+  if(b.dataset.a === 'open'){ const u = URL.createObjectURL(new Blob([f.code], { type:'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); return; }
   if(b.dataset.a === 'copy') copy(f, b);
   else if(b.dataset.a === 'dl') download(f);
   else { cur = f; $('#vTitle').textContent = f.name + ' · V' + f.version; $('#vCode').textContent = f.code; $('#viewer').hidden = false; $('#viewer').scrollIntoView({ behavior:'smooth' }); }
@@ -364,11 +377,25 @@ function setTab(t){
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(b) setTab(b.dataset.tab); });
 
 const ROLE_TXT = { admin:'admin', approver:'onaylayıcı' };
+// Sağ üstte profil: ad, rol, erişim, onay bilgisi, hatırlanma durumu, çıkış
 function showWho(){
-  const w = $('#who');
-  if(!me){ w.hidden = true; return; }
-  w.hidden = false; w.innerHTML = esc(me.name) + (ROLE_TXT[me.role] ? ' <span class="badge adm">' + ROLE_TXT[me.role] + '</span>' : '');
+  const pr = $('#prof');
+  if(!data){ pr.hidden = true; $('#profMenu').hidden = true; return; }
+  pr.hidden = false;
+  const nm = me ? me.name : 'Misafir', ini = nm.charAt(0).toLocaleUpperCase('tr');
+  $('#profBtn').textContent = ini; $('#pAv').textContent = ini; $('#pName').textContent = nm;
+  $('#pRole').innerHTML = '<span class="badge' + (me && ROLE_TXT[me.role] ? ' adm' : '') + '">' + (me ? (ROLE_TXT[me.role] || 'kullanıcı') : 'eski giriş') + '</span>';
+  const gs = new Map(); data.files.forEach(f => { const g = groupOf(f); gs.set(g, (gs.get(g) || 0) + 1); });
+  let rem = false; try{ rem = !!localStorage.getItem(KEY_STORE); }catch(e){}
+  const row = (k, v) => '<div class="prow"><span>' + k + '</span><b>' + v + '</b></div>';
+  $('#pRows').innerHTML = row('Erişim', me && me.role === 'admin' ? 'Hepsi (' + data.files.length + ' dosya)' : data.files.length + ' / ' + (data.total || data.files.length) + ' dosya')
+    + (gs.size ? '<div class="pgs">' + [...gs.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([g, n]) => '<span class="badge">' + esc(g) + ' ' + n + '</span>').join('') + '</div>' : '')
+    + (me && me.approvedAt ? row('Onay', fmtT(me.approvedAt) + (me.approvedBy ? ' · ' + esc(me.approvedBy) : '')) : '')
+    + row('Bu bilgisayarda', rem ? 'hatırlanıyor' : 'hatırlanmıyor');
 }
+$('#profBtn').addEventListener('click', e => { e.stopPropagation(); const m = $('#profMenu'); m.hidden = !m.hidden; $('#profBtn').setAttribute('aria-expanded', String(!m.hidden)); });
+document.addEventListener('click', e => { if(!e.target.closest('#prof')){ $('#profMenu').hidden = true; $('#profBtn').setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ $('#profMenu').hidden = true; $('#profBtn').setAttribute('aria-expanded', 'false'); } });
 // Grant içeriği: 32 bayt = ana anahtar (admin), değilse JSON { v:2, items:{ kimlik: anahtar } }
 function accessFrom(buf){
   const u = new Uint8Array(buf);
@@ -397,7 +424,7 @@ $('#loginForm').addEventListener('submit', async e => {
     let access; try{ access = accessFrom(await openGrant(r, key)); }catch(err){ throw new Error('grant'); }
     if(r.token){ adminTok = r.token; try{ sessionStorage.setItem(TOK_STORE, r.token); }catch(err){} }
     $('#lPw').value = ''; say('#lMsg', 'info', '');
-    await enter(access, { name, role: r.role }, $('#lRemember').checked);
+    await enter(access, { name, role: r.role, approvedAt: r.approvedAt || null, approvedBy: r.approvedBy || null }, $('#lRemember').checked);
   }catch(err){ say('#lMsg', 'err', err.message === 'grant' ? 'Erişim anahtarın açılamadı; admin ile görüş.' : errText(err)); }
   finally{ btn.disabled = false; }
 });
@@ -444,12 +471,21 @@ function permSummary(u){
 }
 async function loadAdmin(keep){
   if(!adminTok) return;
-  $('#adminCard').hidden = false; if(keep !== true) say('#admMsg', 'info', '');
+  $('#panelBtn').hidden = false; if(keep !== true) say('#admMsg', 'info', '');
   try{ const r = await api('/admin/users', { tok: adminTok }); admUsers = r.users || []; admMe = r.me; }
   catch(err){ say('#admMsg', 'err', errText(err)); if(err.message === 'unauthorized'){ adminTok = null; try{ sessionStorage.removeItem(TOK_STORE); }catch(e){} } return; }
   if(isAdm()) await syncGroups();
   renderAdmin();
+  const n = admUsers.filter(u => u.status === 'pending').length;
+  $('#panelCnt').hidden = !n; $('#panelCnt').textContent = n;
 }
+function togglePanel(open){
+  const c = $('#adminCard'); c.hidden = open === undefined ? !c.hidden : !open;
+  $('#panelBtn').classList.toggle('on', !c.hidden); $('#panelBtn').setAttribute('aria-expanded', String(!c.hidden));
+  if(!c.hidden){ loadAdmin(); c.scrollIntoView({ behavior:'smooth', block:'start' }); }
+}
+$('#panelBtn').addEventListener('click', () => togglePanel());
+$('#admClose').addEventListener('click', () => togglePanel(false));
 // Admin: grup yetkisi olanlara sonradan eklenen dosyaları kendiliğinden verir (yoksa: kaldırılan dosyaları çıkarır)
 async function syncGroups(){
   let n = 0;
@@ -530,6 +566,7 @@ $('#lockBtn').addEventListener('click', () => {
   try{ localStorage.removeItem(KEY_STORE); localStorage.removeItem(USER_STORE); sessionStorage.removeItem(TOK_STORE); }catch(e){}
   ck = null; me = null; acc = null; adminTok = null; admUsers = []; admMe = null; editing = null;
   data = null; cur = null; sel.clear(); $('#list').innerHTML = ''; $('#viewer').hidden = true; $('#codeCard').hidden = true; $('#adminCard').hidden = true; $('#lockCard').hidden = false; setTab('login');
+  $('#panelBtn').hidden = true; $('#panelBtn').classList.remove('on'); showWho();
 });
 (async () => {
   try{ adminTok = sessionStorage.getItem(TOK_STORE); }catch(e){}
