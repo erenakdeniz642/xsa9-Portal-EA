@@ -67,7 +67,11 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-dir
 .acts{display:flex;gap:6px}
 .grp{font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 2px;display:flex;align-items:center;gap:10px;min-height:30px}
 .grp .gs{font-weight:500}
-.grp .btn{margin-left:auto}
+.grp .btn:first-of-type{margin-left:auto}
+.grp .selall{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.item .pick{display:flex;align-items:flex-start;gap:10px;min-width:0;cursor:pointer}
+.item .pick input,.grp .selall input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent);flex:none;cursor:pointer}
+.item.on{background:var(--accent-soft);border-radius:var(--radius-sm)}
 .grp:first-child{margin-top:0}
 .search{height:32px;width:220px;background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13px}
 .viewer{display:flex;flex-direction:column;gap:8px}
@@ -132,6 +136,7 @@ const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const toB64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data = null, cur = null;
+const sel = new Set();   // seçilen yükleyiciler (dosya adı)
 
 function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); }
 try{ applyTheme(localStorage.getItem(THEME_KEY) || 'light'); }catch(e){ applyTheme('light'); }
@@ -175,8 +180,13 @@ function renderList(){
     const rows = data.files.map((f, i) => ({ f, i })).filter(({ f }) => f.kind === kind
       && (!q || (f.name + ' ' + f.file).toLocaleLowerCase('tr').includes(q) || f.code.toLocaleLowerCase('tr').includes(q)));
     if(!rows.length) return '';
-    const all = kind === 'loader' ? data.files.filter(f => f.kind === 'loader').length : 0;
-    return `<div class="grp">${title}${kind === 'loader' ? `<button class="btn small primary" type="button" data-a="zip" title="Bütün yükleyiciler (${all}) tek zip dosyasında">Hepsini indir (zip)</button>` : ''}</div>` + rows.map(({ f, i }) => `<div class="item"><div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div>
+    const L = kind === 'loader' ? data.files.filter(f => f.kind === 'loader') : [], n = L.filter(f => sel.has(f.file)).length;
+    const head = kind !== 'loader' ? '' : `<label class="selall"><input type="checkbox" data-a="selall"${n && n === L.length ? ' checked' : ''}> Tümünü seç</label>`
+      + `<button class="btn small" type="button" data-a="zipsel"${n ? '' : ' disabled'} title="Seçilen yükleyiciler tek zip dosyasında">Seçilenleri indir (zip)${n ? ' · ' + n : ''}</button>`
+      + `<button class="btn small primary" type="button" data-a="zip" title="Bütün yükleyiciler (${L.length}) tek zip dosyasında">Hepsini indir (zip)</button>`;
+    return `<div class="grp">${title}${head}</div>` + rows.map(({ f, i }) => `<div class="item${kind === 'loader' && sel.has(f.file) ? ' on' : ''}">${kind === 'loader'
+      ? `<label class="pick"><input type="checkbox" data-a="pick" data-i="${i}"${sel.has(f.file) ? ' checked' : ''} aria-label="${esc(f.name)} seç"><div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div></label>`
+      : `<div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span></div><div class="pg">${esc(f.dl)}</div></div>`}
       <span></span><div class="acts"><button class="btn small" type="button" data-a="view" data-i="${i}">Kod</button><button class="btn small" type="button" data-a="copy" data-i="${i}">Kopyala</button><button class="btn small" type="button" data-a="dl" data-i="${i}">İndir</button></div></div>`).join('');
   }).join('') || '<div class="sub">Eşleşen dosya yok.</div>';
 }
@@ -220,9 +230,14 @@ function downloadBlob(blob, name){
 }
 $('#list').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if(!b) return;
-  if(b.dataset.a === 'zip'){
-    const ls = data.files.filter(f => f.kind === 'loader');
-    downloadBlob(makeZip(ls.map(f => ({ name: f.dl, text: f.code }))), 'XSA9_Yukleyiciler.zip');
+  if(b.dataset.a === 'pick'){ const f = data.files[+b.dataset.i]; if(b.checked) sel.add(f.file); else sel.delete(f.file); renderList(); return; }
+  if(b.dataset.a === 'selall'){ data.files.filter(f => f.kind === 'loader').forEach(f => { if(b.checked) sel.add(f.file); else sel.delete(f.file); }); renderList(); return; }
+  if(b.dataset.a === 'zip' || b.dataset.a === 'zipsel'){
+    // Tampermonkey → Yardımcı Araçlar → Zip → İçe aktar ile doğrudan kurulur: içindeki dosyalar .user.js
+    const ls = data.files.filter(f => f.kind === 'loader' && (b.dataset.a === 'zip' || sel.has(f.file)));
+    if(!ls.length) return;
+    const nm = b.dataset.a === 'zip' ? 'XSA9_Yukleyiciler.zip' : 'XSA9_Yukleyiciler_Secilen_' + ls.length + '.zip';
+    downloadBlob(makeZip(ls.map(f => ({ name: f.dl.replace(/\.txt$/, '') + '.user.js', text: f.code }))), nm);
     return;
   }
   const f = data.files[+b.dataset.i];
@@ -254,7 +269,7 @@ $('#lockForm').addEventListener('submit', async e => {
 });
 $('#lockBtn').addEventListener('click', () => {
   try{ localStorage.removeItem(KEY_STORE); }catch(e){}
-  data = null; cur = null; $('#list').innerHTML = ''; $('#viewer').hidden = true; $('#codeCard').hidden = true; $('#lockCard').hidden = false;
+  data = null; cur = null; sel.clear(); $('#list').innerHTML = ''; $('#viewer').hidden = true; $('#codeCard').hidden = true; $('#lockCard').hidden = false;
 });
 (async () => {
   let k = null; try{ k = localStorage.getItem(KEY_STORE); }catch(e){}
