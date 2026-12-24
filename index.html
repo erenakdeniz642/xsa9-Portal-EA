@@ -80,7 +80,7 @@ main.wide{max-width:1240px}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
 .msg{font-size:12.5px;font-weight:600}
 .msg.err{color:var(--red)} .msg.ok{color:var(--green)} .msg.info{color:var(--muted);font-weight:500}
-.list{display:flex;flex-direction:column}
+.list{display:flex;flex-direction:column;overflow-anchor:none}
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
 .item .nm{font-weight:600}
@@ -95,8 +95,10 @@ main.wide{max-width:1240px}
 .item.on{background:var(--accent-soft);border-radius:var(--radius-sm)}
 .grp:first-child{margin-top:0}
 .search{height:32px;width:220px;background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13px}
-.viewer{display:flex;flex-direction:column;gap:8px}
-.viewer pre{margin:0;max-height:70vh;overflow:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;font:12px/1.55 var(--mono);white-space:pre;tab-size:4}
+.item.open{border-bottom-color:transparent}
+.viewer{min-width:0;padding:0 2px 12px;border-bottom:1px solid var(--line)}
+.viewer:last-child{border-bottom:0}
+.viewer pre{margin:0;max-height:60vh;overflow:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;font:12px/1.55 var(--mono);white-space:pre;tab-size:4}
 .foot{color:var(--muted);font-size:11.5px;text-align:center}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
 .tabs button{border:0;background:none;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -270,14 +272,6 @@ main.wide{max-width:1240px}
           <li>Yükleyicilerin içinde ekibe ait bir erişim anahtarı var; dosyaları ekip dışına gönderme.</li>
         </ul>
       </section>
-
-      <section class="card viewer" id="viewer" hidden>
-        <div class="row"><h2 style="margin:0" id="vTitle"></h2><div class="spacer"></div>
-          <button class="btn small" type="button" data-v="copy">Kopyala</button>
-          <button class="btn small" type="button" data-v="dl">İndir</button>
-          <button class="btn small" type="button" data-v="close">Kapat</button></div>
-        <pre id="vCode"></pre>
-      </section>
     </div>
   </div>
   <div class="foot">Bu sayfa arama motorlarına kapalıdır. Kodlar tarayıcıda, şifreyle çözülür. Yükleyicilerde GitHub anahtarı vardır: ekip dışına verme.</div>
@@ -341,12 +335,12 @@ let view = 'all';
 const VIEW_TXT = { all:'Araçlarım', loader:'Yükleyiciler', script:"Script'ler", tool:'HTML araçları', pending:'Onay paneli', users:'Kullanıcılar', presets:'Yetki paketleri', help:'Kurulum rehberi' };
 const VIEW_SUB = { loader:'Tampermonkey\'e bir kez kurulur, script\'i kendiliğinden günceller', script:'Tampermonkey · elle güncellenir', tool:'Tarayıcıda açılan araçlar' };
 function setView(v){
-  view = v;
+  view = v; closeCode();
   document.querySelectorAll('#side .nav').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   const adm = v === 'pending' || v === 'users' || v === 'presets';
   $('#codeCard').hidden = adm || v === 'help'; $('#adminCard').hidden = !adm; $('#helpCard').hidden = v !== 'help';
-  if(v === 'help'){ $('#viewer').hidden = true; return; }
-  if(adm){ $('#admTitle').textContent = VIEW_TXT[v]; $('#admPending').hidden = v !== 'pending'; $('#admUsers').hidden = v !== 'users'; $('#admPresets').hidden = v !== 'presets'; editing = null; retry = null; $('#viewer').hidden = true; loadAdmin(); }
+  if(v === 'help') return;
+  if(adm){ $('#admTitle').textContent = VIEW_TXT[v]; $('#admPending').hidden = v !== 'pending'; $('#admUsers').hidden = v !== 'users'; $('#admPresets').hidden = v !== 'presets'; editing = null; retry = null; loadAdmin(); }
   else { $('#viewTitle').textContent = VIEW_TXT[v]; renderList(); }
 }
 document.getElementById('side').addEventListener('click', e => { const b = e.target.closest('.nav'); if(b) setView(b.dataset.view); });
@@ -365,12 +359,37 @@ function renderList(){
   document.querySelector('#zipbar [data-a=zip]').title = 'Bütün yükleyiciler (' + L.length + ') tek zip dosyasında';
   // Siteye göre gruplu (Rodeo, Ledger, …); her satırda türü
   const by = new Map(); rows.forEach(r => { const g = groupOf(r.f); if(!by.has(g)) by.set(g, []); by.get(g).push(r); });
+  const pos = [vCode.scrollTop, vCode.scrollLeft];
   $('#list').innerHTML = [...by.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([g, rs]) => `<div class="grp">${esc(g)}<span class="gs">${rs.length}</span></div>`
     + rs.map(({ f, i }) => { const isL = f.kind === 'loader';
       const info = `<div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span>${view === 'all' ? `<span class="kb k-${f.kind}">${KIND_TXT[f.kind] || f.kind}</span>` : ''}</div><div class="pg">${esc(f.dl)}</div></div>`;
       return `<div class="item${isL && sel.has(f.file) ? ' on' : ''}">${isL ? `<label class="pick"><input type="checkbox" data-a="pick" data-i="${i}"${sel.has(f.file) ? ' checked' : ''} aria-label="${esc(f.name)} seç">${info}</label>` : view === 'all' ? `<div class="pick nopick">${info}</div>` : info}
       <span></span><div class="acts">${f.kind === 'tool' ? `<button class="btn small primary" type="button" data-a="open" data-i="${i}" title="Aracı yeni sekmede aç">Aç</button>` : ''}<button class="btn small" type="button" data-a="view" data-i="${i}">Kod</button><button class="btn small" type="button" data-a="copy" data-i="${i}">Kopyala</button><button class="btn small" type="button" data-a="dl" data-i="${i}">İndir</button></div></div>`; }).join('')).join('')
     || (data.files.length ? (all.length ? '<div class="sub">Eşleşen dosya yok.</div>' : '<div class="sub">Bu bölümde sana açılmış dosya yok.</div>') : '<div class="sub">Henüz sana açılmış dosya yok. Admin yetki verince burada görünür.</div>');
+  if(cur && !rows.some(r => r.f === cur)) closeCode();
+  else if(cur){ placeCode(); vCode.scrollTop = pos[0]; vCode.scrollLeft = pos[1]; }
+}
+// ---- Kod kutusu: tıklanan satırın hemen altında açılır; aynı anda tek kod ----
+const vBox = document.createElement('div'), vCode = document.createElement('pre');
+vBox.className = 'viewer'; vCode.tabIndex = 0; vBox.appendChild(vCode);
+function placeCode(){
+  document.querySelectorAll('#list [data-a=view]').forEach(b => {
+    const on = !!cur && data.files[+b.dataset.i] === cur, it = b.closest('.item');
+    b.textContent = on ? 'Kapat' : 'Kod'; b.setAttribute('aria-expanded', on); it.classList.toggle('open', on);
+    if(on){ it.after(vBox); vCode.setAttribute('aria-label', cur.name + ' kodu'); }
+  });
+  if(!cur) vBox.remove();
+}
+function closeCode(){ cur = null; vCode.textContent = ''; placeCode(); }
+function toggleCode(f, btn){
+  if(cur === f) return closeCode();
+  const it = btn.closest('.item'), top = it.getBoundingClientRect().top;
+  cur = f; vCode.textContent = f.code; placeCode(); vCode.scrollTop = vCode.scrollLeft = 0;
+  // Üstteki açık kod kapanınca tıklanan satır yerinden oynamasın
+  scrollBy(0, it.getBoundingClientRect().top - top);
+  // Kod ekranın altına taşıyorsa görünecek kadar kaydırılır; satır üst çubuğun altında kalmaz
+  const over = vBox.getBoundingClientRect().bottom - innerHeight + 12, room = it.getBoundingClientRect().top - document.querySelector('header').offsetHeight - 8;
+  if(over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior: 'smooth' });
 }
 async function copy(f, btn){
   try{ await navigator.clipboard.writeText(f.code); const t = btn.textContent; btn.textContent = 'Kopyalandı ✓'; setTimeout(() => btn.textContent = t, 1400); }
@@ -426,13 +445,7 @@ $('#codeCard').addEventListener('click', e => {
   if(b.dataset.a === 'open'){ const u = URL.createObjectURL(new Blob([f.code], { type:'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); return; }
   if(b.dataset.a === 'copy') copy(f, b);
   else if(b.dataset.a === 'dl') download(f);
-  else { cur = f; $('#vTitle').textContent = f.name + ' · V' + f.version; $('#vCode').textContent = f.code; $('#viewer').hidden = false; $('#viewer').scrollIntoView({ behavior:'smooth' }); }
-});
-$('#viewer').addEventListener('click', e => {
-  const b = e.target.closest('[data-v]'); if(!b || !cur) return;
-  if(b.dataset.v === 'copy') copy(cur, b);
-  else if(b.dataset.v === 'dl') download(cur);
-  else { $('#viewer').hidden = true; cur = null; }
+  else toggleCode(f, b);
 });
 $('#q').addEventListener('input', renderList);
 // ---- Kullanıcı girişi (arka uç: Cloudflare Worker; şifre ve kodlar oraya gitmez) ----
@@ -880,8 +893,8 @@ async function leave(tell){
   if(tell && (d || adminTok)) api('/logout', { tok: adminTok || undefined, json:{ name: (d && d.name) || (me && me.name) || '', device: d ? d.token : '' } }).catch(() => {});
   await devClear(); setTok(null); Object.keys(waits).forEach(stopWait);
   me = null; acc = null; admUsers = []; admMe = null; editing = null; presets = [];
-  data = null; cur = null; sel.clear(); $('#list').innerHTML = ''; $('#admPending').innerHTML = $('#admUsers').innerHTML = $('#admPresets').innerHTML = ''; $('#vCode').textContent = '';
-  $('#viewer').hidden = true; $('#app').hidden = true; $('#lockCard').hidden = false; setTab('login'); pwPane(false); say('#cMsg', 'info', '');
+  closeCode(); data = null; sel.clear(); $('#list').innerHTML = ''; $('#admPending').innerHTML = $('#admUsers').innerHTML = $('#admPresets').innerHTML = '';
+  $('#app').hidden = true; $('#lockCard').hidden = false; setTab('login'); pwPane(false); say('#cMsg', 'info', '');
   $('#staffNav').hidden = true; view = 'all'; document.querySelector('main').classList.remove('wide'); showWho();
 }
 $('#lockBtn').addEventListener('click', () => leave(true));
