@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>TRB Follow Up</title>
-<link rel="icon" type="image/svg+xml" sizes="any" href="ikon.svg">
-<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="ikon-v2.svg">
+<link rel="apple-touch-icon" href="ikon-v2-180.png">
 <link rel="manifest" href="uygulama.webmanifest">
 <style>
 :root{--bg:#EEF2F6;--surface:#FFFFFF;--ink:#0F1B2D;--muted:#55667D;--line:#E1E7EF;--accent:#1F5BD8;--on-accent:#FFFFFF;color-scheme:light}
@@ -24,12 +24,13 @@ p{margin:0;color:var(--muted)}
 </style>
 </head>
 <body>
-<div class="kutu"><img src="ikon.svg" alt=""><h1>TRB Follow Up</h1><p id="msg" aria-live="polite">Açılıyor…</p>
+<div class="kutu"><img src="ikon-v2.svg" alt=""><h1>TRB Follow Up</h1><p id="msg" aria-live="polite">Açılıyor…</p>
   <div class="dg" id="dg" hidden><a class="btn primary" id="giris" href="../?git=trb">Portala git</a><button class="btn" id="yine" type="button">Yeniden dene</button></div></div>
 <script>
 /* TRB Follow Up'ın kalıcı adresi: sayfa yenilenebilir, masaüstüne uygulama olarak eklenebilir. Bu sayfada araç kodu yoktur; kod
    giriş yapmış ve yetkisi olan kişi için şifreli arac.json'dan açılıp bu sayfaya yazılır. Kodun geldiği yer, sırayla:
-   1) portaldaki "Aç" (sayfa yenilenince önce 2)  2) bu bilgisayarda hatırlanan giriş  3) bu sekmede daha önce açılmış kopya */
+   1) portaldaki "Aç" (sayfa yenilenince önce 2)  2) bu bilgisayarda hatırlanan giriş  3) bu sekmede daha önce açılmış kopya
+   Simge değişirse dosya adı da değişmeli (ikon-v3…): Chrome, eklenmiş uygulamada yeni simgeyi yalnızca yeni adresten fark eder. */
 (() => {
   const API = 'https://xsa9-portal.erenakdeniz642.workers.dev', KOPYA = 'xsa9_trb', $ = id => document.getElementById(id);
   try{ document.documentElement.setAttribute('data-theme', localStorage.getItem('trb_rapor_araci_theme') === 'dark' ? 'dark' : 'light'); }catch(e){}
