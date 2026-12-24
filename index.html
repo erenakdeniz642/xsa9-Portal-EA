@@ -98,7 +98,34 @@ main.wide{max-width:1240px}
 .item.open{border-bottom-color:transparent}
 .viewer{min-width:0;padding:0 2px 12px;border-bottom:1px solid var(--line)}
 .viewer:last-child{border-bottom:0}
-.viewer pre{margin:0;max-height:60vh;overflow:auto;background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;font:12px/1.55 var(--mono);white-space:pre;tab-size:4}
+/* Kod editörü */
+.ed{--c-bg:var(--code-bg);--c-ink:#24324A;--c-no:#8493A9;--c-c:#64758C;--c-h:#1F5BD8;--c-k:#8B2FB8;--c-s:#17734B;--c-n:#B4501A;--c-f:#1D5FC4;--c-o:#0B6B7E;--c-r:#B4235A;--c-on:#E9EFFB;--c-mk:#BCD3FF;--c-mkl:#8FB4FF;--c-mkt:#FFFFFF;
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--c-bg);color:var(--c-ink);font:12.5px/20px var(--mono)}
+:root[data-theme="dark"] .ed{--c-ink:#D5DEEC;--c-no:#5F718C;--c-c:#8496AE;--c-h:#7EAAFF;--c-k:#C99BFF;--c-s:#7FD6A6;--c-n:#F2A57A;--c-f:#82B1FF;--c-o:#74CFE0;--c-r:#FF9DBB;--c-on:#16233A;--c-mk:#274A86;--c-mkl:#4B78C4;--c-mkt:#0C1420}
+.ed-top,.ed-foot{display:flex;align-items:center;gap:8px;background:var(--surface);font-family:var(--font)}
+.ed-top{height:40px;padding-right:6px;border-bottom:1px solid var(--line);font-size:12.5px}
+.ed-tab{display:flex;align-items:center;gap:8px;align-self:stretch;min-width:0;padding:0 14px;background:var(--c-bg);border-right:1px solid var(--line);box-shadow:inset 0 2px 0 var(--accent);font-weight:600}
+.ed-tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-tab b{flex:none;font-size:10px;line-height:16px;background:var(--accent);color:var(--on-accent);border-radius:4px;padding:0 5px}
+.ed-sec{appearance:none;-webkit-appearance:none;height:28px;max-width:200px;flex:0 1 auto;min-width:90px;border:1px solid var(--line);border-radius:7px;padding:0 26px 0 10px;font:600 12.5px var(--font);color:var(--c-ink);text-overflow:ellipsis;cursor:pointer;background:var(--c-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%237B8CA3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center}
+.ed-sec option{background:var(--surface);color:var(--ink);font-weight:400}
+.ed-find{display:flex;align-items:center;gap:6px;height:28px;flex:none;border:1px solid var(--line);border-radius:7px;padding:0 4px 0 9px;color:var(--c-c);background:var(--c-bg)}
+.ed-find:focus-within,.ed-sec:focus-visible{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:0}
+.ed-find input{border:0;outline:0;background:none;width:118px;padding:0;color:var(--c-ink)}
+.ed-find input::placeholder{color:var(--c-c)}
+.ed-cnt{font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ed-find button{border:0;background:none;color:var(--c-c);width:20px;height:22px;padding:0;border-radius:5px;display:inline-flex;align-items:center;justify-content:center}
+.ed-find button:hover{background:var(--c-on);color:var(--c-h)}
+.ed-code{max-height:calc(60vh - 70px);min-height:60px;overflow:auto;position:relative}
+.ed-code:focus-visible{outline-offset:-2px}
+.ed-in{padding:6px 0}
+.ed-ck{content-visibility:auto}
+.ed-l{white-space:pre;height:20px;tab-size:4}
+.ed-l::before{content:attr(data-n);display:inline-block;box-sizing:content-box;width:var(--nw);height:20px;padding:0 12px 0 14px;margin-right:12px;text-align:right;color:var(--c-no);background:var(--c-bg);border-right:1px solid var(--line);box-shadow:-2px 0 0 var(--c-bg);position:sticky;left:0;vertical-align:top}
+.ed-l.on{background:var(--c-on)} .ed-l.on::before{background:var(--c-on);box-shadow:-2px 0 0 var(--c-on);color:var(--c-h);font-weight:700}
+.ed-l i{font-style:normal} .ed-l .c{color:var(--c-c);font-style:italic} .ed-l .h{color:var(--c-h);font-weight:700} .ed-l .k,.ed-l .m{color:var(--c-k)} .ed-l .s{color:var(--c-s)} .ed-l .n{color:var(--c-n)} .ed-l .f{color:var(--c-f)} .ed-l .o{color:var(--c-o)} .ed-l .r{color:var(--c-r)} .ed-l .e{color:var(--c-no);opacity:.6}
+.ed-l mark{background:var(--c-mk);color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--c-mkl)} .ed-l mark.on{background:var(--c-h);color:var(--c-mkt);box-shadow:0 0 0 1px var(--c-h)}
+.ed-foot{height:28px;padding:0 14px;gap:16px;border-top:1px solid var(--line);color:var(--c-c);font-size:11.5px}
 .foot{color:var(--muted);font-size:11.5px;text-align:center}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px}
 .tabs button{border:0;background:none;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -157,7 +184,7 @@ main.wide{max-width:1240px}
 .perm .pname{height:34px;width:min(280px,100%);background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13.5px;font-weight:600}
 .perm input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);margin:0;flex:none}
 [hidden]{display:none!important}
-@media (max-width:620px){.item{grid-template-columns:minmax(0,1fr)}.acts{flex-wrap:wrap}.search{width:100%}}
+@media (max-width:620px){.item{grid-template-columns:minmax(0,1fr)}.acts{flex-wrap:wrap}.search{width:100%}.ed-top{height:auto;flex-wrap:wrap;padding:0 6px 6px}.ed-tab{flex:1 0 100%;height:38px;margin:0 -6px;border-right:0}.ed-top .spacer{display:none}.ed-sec{flex:1 1 90px;max-width:none}.ed-find{flex:1 1 150px}.ed-find input{flex:1;width:60px;min-width:0}}
 </style>
 </head>
 <body>
@@ -359,7 +386,7 @@ function renderList(){
   document.querySelector('#zipbar [data-a=zip]').title = 'Bütün yükleyiciler (' + L.length + ') tek zip dosyasında';
   // Siteye göre gruplu (Rodeo, Ledger, …); her satırda türü
   const by = new Map(); rows.forEach(r => { const g = groupOf(r.f); if(!by.has(g)) by.set(g, []); by.get(g).push(r); });
-  const pos = [vCode.scrollTop, vCode.scrollLeft];
+  const pos = ed && [ed.code.scrollTop, ed.code.scrollLeft];
   $('#list').innerHTML = [...by.entries()].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([g, rs]) => `<div class="grp">${esc(g)}<span class="gs">${rs.length}</span></div>`
     + rs.map(({ f, i }) => { const isL = f.kind === 'loader';
       const info = `<div style="min-width:0"><div class="nm">${esc(f.name)} <span class="ver">V${esc(f.version)}</span>${view === 'all' ? `<span class="kb k-${f.kind}">${KIND_TXT[f.kind] || f.kind}</span>` : ''}</div><div class="pg">${esc(f.dl)}</div></div>`;
@@ -367,29 +394,233 @@ function renderList(){
       <span></span><div class="acts">${f.kind === 'tool' ? `<button class="btn small primary" type="button" data-a="open" data-i="${i}" title="Aracı yeni sekmede aç">Aç</button>` : ''}<button class="btn small" type="button" data-a="view" data-i="${i}">Kod</button><button class="btn small" type="button" data-a="copy" data-i="${i}">Kopyala</button><button class="btn small" type="button" data-a="dl" data-i="${i}">İndir</button></div></div>`; }).join('')).join('')
     || (data.files.length ? (all.length ? '<div class="sub">Eşleşen dosya yok.</div>' : '<div class="sub">Bu bölümde sana açılmış dosya yok.</div>') : '<div class="sub">Henüz sana açılmış dosya yok. Admin yetki verince burada görünür.</div>');
   if(cur && !rows.some(r => r.f === cur)) closeCode();
-  else if(cur){ placeCode(); vCode.scrollTop = pos[0]; vCode.scrollLeft = pos[1]; }
+  else if(cur){ placeCode(); ed.code.scrollTop = pos[0]; ed.code.scrollLeft = pos[1]; }
 }
 // ---- Kod kutusu: tıklanan satırın hemen altında açılır; aynı anda tek kod ----
-const vBox = document.createElement('div'), vCode = document.createElement('pre');
-vBox.className = 'viewer'; vCode.tabIndex = 0; vBox.appendChild(vCode);
+const vBox = document.createElement('div'); vBox.className = 'viewer';
+let ed = null;   // açık kodun editörü
 function placeCode(){
   document.querySelectorAll('#list [data-a=view]').forEach(b => {
     const on = !!cur && data.files[+b.dataset.i] === cur, it = b.closest('.item');
     b.textContent = on ? 'Kapat' : 'Kod'; b.setAttribute('aria-expanded', on); it.classList.toggle('open', on);
-    if(on){ it.after(vBox); vCode.setAttribute('aria-label', cur.name + ' kodu'); }
+    if(on) it.after(vBox);
   });
   if(!cur) vBox.remove();
 }
-function closeCode(){ cur = null; vCode.textContent = ''; placeCode(); }
+function closeCode(){ cur = null; if(ed) ed.end(); ed = null; vBox.textContent = ''; placeCode(); }
 function toggleCode(f, btn){
   if(cur === f) return closeCode();
   const it = btn.closest('.item'), top = it.getBoundingClientRect().top;
-  cur = f; vCode.textContent = f.code; placeCode(); vCode.scrollTop = vCode.scrollLeft = 0;
+  if(ed) ed.end();
+  cur = f; ed = editor(f); vBox.replaceChildren(ed.el); placeCode();
   // Üstteki açık kod kapanınca tıklanan satır yerinden oynamasın
   scrollBy(0, it.getBoundingClientRect().top - top);
   // Kod ekranın altına taşıyorsa görünecek kadar kaydırılır; satır üst çubuğun altında kalmaz
   const over = vBox.getBoundingClientRect().bottom - innerHeight + 12, room = it.getBoundingClientRect().top - document.querySelector('header').offsetHeight - 8;
   if(over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior: 'smooth' });
+}
+// ---- Kod editörü: satır numarası, renklendirme, bölümler, kodda ara ----
+// Renklendirme yalnız görüntüdür: Kopyala / İndir ve seçip kopyalama her zaman dosyanın kendi metnini verir.
+// Uzun dosyalarda (Vardiya Takip ~10 bin satır) yalnız ekrana yaklaşan parçalar renklendirilir.
+const KW = new Set('await async break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new of return static super switch this throw try typeof var void while with yield get set'.split(' '));
+const LIT = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
+// Çözümleyiciler sıralı [baş, son, tür] parçaları üretir. Tür: c not, h başlık, k anahtar kelime, s metin, n sayı, f işlev, o özellik, r desen, m üst bilgi
+function lexJs(src, i, n, out){
+  const push = (a, b, t) => { if(b > a) out.push([a, b, t]); }, tpl = [];
+  let prev = '';
+  const tplRun = j => { while(j < n){ if(src[j] === '\\') j += 2; else if(src[j] === '`') return [j + 1, false]; else if(src[j] === '$' && src[j + 1] === '{') return [j + 2, true]; else j++; } return [n, false]; };
+  const tplPart = (from, at) => { const [j, ex] = tplRun(at); push(from, ex ? j - 2 : j, 's'); if(ex) tpl.push(0); prev = ex ? '{' : 's'; return j; };
+  const word = /[\w$\u00c0-\u024f]/;
+  while(i < n){
+    const c = src[i], d = src[i + 1];
+    if(c === ' ' || c === '\n' || c === '\t' || c === '\r'){ i++; continue; }
+    if(c === '/' && d === '/'){
+      let j = src.indexOf('\n', i); if(j < 0 || j > n) j = n;
+      const t = src.slice(i, j), m = /^(\/\/\s*)(@\S+)/.exec(t);
+      if(m){ const a = i + m[1].length, b = a + m[2].length; push(i, a, 'c'); push(a, b, 'm'); push(b, j, 's'); }
+      else push(i, j, /-{4}.+-{4}|==\/?UserScript==/.test(t) ? 'h' : 'c');
+      i = j; continue;
+    }
+    if(c === '/' && d === '*'){ let j = src.indexOf('*/', i + 2); j = j < 0 || j > n ? n : j + 2; note(src, i, j, push); i = j; continue; }
+    if(c === '"' || c === "'"){ let j = i + 1; while(j < n && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1; j = Math.min(n, j + 1); push(i, j, 's'); i = j; prev = 's'; continue; }
+    if(c === '`'){ i = tplPart(i, i + 1); continue; }
+    if(tpl.length && c === '{') tpl[tpl.length - 1]++;
+    if(tpl.length && c === '}'){ if(!tpl[tpl.length - 1]){ tpl.pop(); i = tplPart(i + 1, i + 1); continue; } tpl[tpl.length - 1]--; }
+    if(c === '/' && !(prev === 's' || prev === 'n' || prev === 'id' || prev === ')' || prev === ']' || prev === '}')){
+      let j = i + 1, cls = false;
+      while(j < n && src[j] !== '\n' && (src[j] !== '/' || cls)){ if(src[j] === '\\') j++; else if(src[j] === '[') cls = true; else if(src[j] === ']') cls = false; j++; }
+      j++; while(j < n && /[a-z]/.test(src[j])) j++;
+      j = Math.min(j, n); push(i, j, 'r'); i = j; prev = 's'; continue;
+    }
+    if(c === '.' && d === '.' && src[i + 2] === '.'){ i += 3; prev = '...'; continue; }
+    if((c >= '0' && c <= '9') || (c === '.' && d >= '0' && d <= '9')){ const m = /^(?:0[xb][\da-f]+|\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?|\.\d+)/i.exec(src.slice(i, i + 40)); push(i, i + m[0].length, 'n'); i += m[0].length; prev = 'n'; continue; }
+    if(word.test(c)){
+      let j = i + 1; while(j < n && word.test(src[j])) j++;
+      const w = src.slice(i, j), dot = prev === '.'; let k = j; while(src[k] === ' ') k++;
+      const nx = src[k], kw = !dot && KW.has(w) && nx !== ':' && !((w === 'get' || w === 'set' || w === 'of') && (nx === '(' || nx === '.' || nx === '=' || nx === ','));
+      push(i, j, kw ? 'k' : !dot && LIT.has(w) ? 'n' : nx === '(' ? 'f' : dot || (nx === ':' && prev !== '?') ? 'o' : ''); if(out.length && !out[out.length - 1][2]) out.pop();
+      i = j; prev = kw && w !== 'this' ? 'k' : 'id'; continue;
+    }
+    prev = c; i++;
+  }
+}
+function note(src, a, b, push){   // blok not: "---- Başlık ----" satırı belirgin
+  const e = src.indexOf('\n', a), first = e < 0 || e > b ? b : e;
+  if(/-{4}.+-{4}/.test(src.slice(a, first))){ push(a, first, 'h'); push(first, b, 'c'); } else push(a, b, 'c');
+}
+function lexCss(src, i, n, out){
+  const push = (a, b, t) => { if(b > a) out.push([a, b, t]); }, re = /\/\*[\s\S]*?\*\/|"[^"\n]*"|'[^'\n]*'|#[\da-f]{3,8}\b|@[\w-]+|--[\w-]+|[.#][A-Za-z_][\w-]*|-?\d*\.?\d+[a-z%]*|[A-Za-z-]+(?=\s*:)|[{}]/gi;
+  let depth = 0, m; re.lastIndex = i;
+  while((m = re.exec(src)) && m.index < n){
+    const t = m[0], a = m.index, b = Math.min(n, a + t.length), c = t[0];
+    if(c === '{') depth++; else if(c === '}') depth--;
+    else if(c === '/') note(src, a, b, push);
+    else if(c === '"' || c === "'") push(a, b, 's');
+    else if(c === '@') push(a, b, 'k');
+    else if(t.startsWith('--')) push(a, b, 'o');
+    else if(c === '#' && depth) push(a, b, 'n');
+    else if(c === '.' && !/\d/.test(t[1]) || c === '#') push(a, b, 'f');
+    else if(/\d/.test(t) && /^-?[\d.]/.test(t)) push(a, b, 'n');
+    else if(depth) push(a, b, 'o');
+  }
+}
+function lexHtml(src, out){
+  const push = (a, b, t) => { if(b > a) out.push([a, b, t]); }, re = /<!--[\s\S]*?-->|<(\/?)([A-Za-z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
+  let m;
+  while((m = re.exec(src))){
+    const a = m.index, b = a + m[0].length;
+    if(!m[2]){ push(a, b, 'c'); continue; }
+    const na = a + 1 + m[1].length, nb = na + m[2].length; push(a, nb, 'k');
+    const at = /([^\s=\/"'>]+)(\s*=\s*)?("[^"]*"|'[^']*'|[^\s"'>]+)?/g; let x; const body = src.slice(nb, b - 1);
+    while((x = at.exec(body)) && x[0]){ const s0 = nb + x.index; push(s0, s0 + x[1].length, 'o'); if(x[2] && x[3]) push(s0 + x[1].length + x[2].length, s0 + x[0].length, 's'); }
+    push(b - 1, b, 'k');
+    const tag = m[2].toLowerCase();
+    if(!m[1] && (tag === 'script' || tag === 'style')){ let e = src.indexOf('</' + tag, b); if(e < 0) e = src.length; (tag === 'script' ? lexJs : lexCss)(src, b, e, out); re.lastIndex = e; }
+  }
+}
+// Metin olarak gömülmüş sayfa (Vardiya Takip): kaçışlar çözülür, HTML gibi renklendirilir, yerler asıl metne çevrilir
+function lexEmbedded(src, a, b, out){
+  const pos = new Uint32Array(b - a), ch = []; let n = 0, i = a + 1, run = i;
+  const e = b - 1, ESC = { n:'\n', t:'\t', r:'\r', b:'\b', f:'\f' };
+  while(i < e){
+    if(src[i] !== '\\'){ pos[n++] = i++; continue; }
+    if(i > run) ch.push(src.slice(run, i));
+    const c = src[i + 1], u = c === 'u'; pos[n++] = i;
+    ch.push(u ? String.fromCharCode(parseInt(src.slice(i + 2, i + 6), 16)) : ESC[c] || c); i += u ? 6 : 2; run = i;
+  }
+  if(i > run) ch.push(src.slice(run, i)); pos[n] = e;
+  const t = []; lexHtml(ch.join(''), t);
+  for(const x of t) out.push([pos[x[0]], pos[x[1]], x[2]]);
+}
+// Satırlar: [baş, son, numara, satır sonu kaçışı]. Çok uzun satır (Vardiya Takip'in gömülü sayfası) içindeki \n'lerden bölünerek gösterilir; numara yalnız ilk parçada
+function codeRows(src){
+  const rows = []; let a = 0, no = 0;
+  for(;;){
+    let e = src.indexOf('\n', a); const last = e < 0; if(last) e = src.length; no++;
+    if(e - a <= 2000) rows.push([a, e, no]);
+    else { let p = a, first = no; while(p < e){ let q = src.indexOf('\\n', p); q = q < 0 || q + 2 > e ? e : q + 2; if(q - p > 2000) q = p + 2000; rows.push([p, q, first, src.endsWith('\\n', q)]); first = 0; p = q; } }
+    if(last) return rows;
+    a = e + 1;
+  }
+}
+const ACR = new Set('TRB CPT CORA PP PPH PPF XSA9 CSV API HTML CSS RTP ATLAS EXSD UI PC SLA GM XLSX JSON'.split(' '));
+const EN = new Set('ITEM LIST PICKING LIVE TIME SCRIPT SHIPPING ROUTING MONITOR NATIVE HEIGHT IN SCANNER'.split(' '));   // Türkçe küçültmede ı olmasın
+const OZEL = { VE:'ve', 'AÇ':'aç', AS:'as', READYTOPICK:'ReadyToPick', COLLATEUI:'CollateUI' };
+function secName(t){
+  t = t.replace(/^\d+[a-z]?\)\s*/, '').replace(/^ⓘ\s*/, '').replace(/^\d+\.\d+\s+/, '').split(/\s*[(;]\s*|\s+—\s+/)[0].trim();
+  if(t.length > 42) t = t.split(/\s*:\s*/)[0];
+  t = t.split(' ').map((w, i) => OZEL[w] || (/^[A-ZÇĞİÖŞÜ]{3,}[^a-zçğıöşü]*$/.test(w) && !ACR.has(w.replace(/[^A-Z0-9].*$/, '')) ? EN.has(w) ? (i ? '' : w[0]) + w.slice(i ? 0 : 1).toLowerCase() : w.toLocaleLowerCase('tr') : w)).join(' ');
+  return /[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(t) ? t[0].toLocaleUpperCase('tr') + t.slice(1) : '';
+}
+const fold = s => s.replace(/[İIı]/g, 'i').toLowerCase();   // uzunluk değişmez: bulunan yer asıl metinde de aynı yerdir
+function editor(f){
+  const src = f.code, html = /\.html$/.test(f.file), rows = codeRows(src), LH = 20, CK = 100, MAX = 2000;
+  let toks = []; if(html) lexHtml(src, toks); else lexJs(src, 0, src.length, toks);
+  if(!html && toks.some(t => t[2] === 's' && t[1] - t[0] > 20000)) toks = toks.flatMap(t => { if(t[2] !== 's' || t[1] - t[0] <= 20000 || !/<html|<style|<div/i.test(src.slice(t[0], t[0] + 20000))) return [t]; const o = []; lexEmbedded(src, t[0], t[1], o); return o; });
+  const text = i => src.slice(rows[i][0], rows[i][1]);
+  const at = pos => { let a = 0, b = rows.length - 1; while(a < b){ const m = (a + b + 1) >> 1; if(rows[m][0] <= pos) a = m; else b = m - 1; } return a; };
+  const secs = []; rows.forEach((r, i) => { const m = /^\s*(?:\/\/|\/\*|<!--)\s*-{4,}\s*(.+?)\s*-{4,}/.exec(src.slice(r[0], Math.min(r[1], r[0] + 240))); const n = m && secName(m[1]); if(n) secs.push([i, n]); });
+  // geniş simgeler (✦ ⚠ →) için pay
+  const cols = r => { const n = r[1] - r[0]; return n < 120 ? n : n + (src.slice(r[0], r[1]).match(/[\u2000-\uffff]/g) || []).length; };
+  const wide = rows.reduce((m, r) => Math.max(m, cols(r)), 0) + 8, count = rows.reduce((m, r) => Math.max(m, r[2]), 0);
+  const el = document.createElement('div'); el.className = 'ed'; el.style.setProperty('--nw', String(count).length + 'ch');
+  const kind = html ? 'HTML' : 'JavaScript', size = Math.max(1, Math.round(new Blob([src]).size / 1024));
+  el.innerHTML = `<div class="ed-top"><div class="ed-tab"><b>${html ? 'HTML' : 'JS'}</b><span>${esc(f.file)}</span></div><div class="spacer"></div>
+    ${secs.length > 1 ? `<select class="ed-sec" aria-label="Bölüme git" title="Bölüme git"><option value="-1">Bölümler</option>${secs.map((x, i) => `<option value="${i}">${esc(x[1])}</option>`).join('')}</select>` : ''}
+    <div class="ed-find"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><input placeholder="Kodda ara" aria-label="Kodda ara" title="Enter: sonraki · Shift+Enter: önceki · Esc: temizle" spellcheck="false" autocomplete="off"><span class="ed-cnt" aria-live="polite"></span><button type="button" data-s="-1" title="Önceki" aria-label="Önceki" hidden><svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m1 5 4-4 4 4"/></svg></button><button type="button" data-s="1" title="Sonraki" aria-label="Sonraki" hidden><svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m1 1 4 4 4-4"/></svg></button></div></div>
+    <div class="ed-code" tabindex="0" role="region" aria-label="${esc(f.name)} kodu"><div class="ed-in" style="width:max(100%,calc(${wide}ch + var(--nw) + 40px))"></div></div>
+    <div class="ed-foot"><span>${kind}</span><span>${count.toLocaleString('tr-TR')} satır</span><span>${size.toLocaleString('tr-TR')} KB</span><span class="spacer"></span><span class="ln"></span></div>`;
+  const q = s => el.querySelector(s), code = q('.ed-code'), inn = q('.ed-in'), sec = q('.ed-sec'), inp = q('.ed-find input'), cnt = q('.ed-cnt');
+  let hits = [], hi = -1, ql = 0, on = 0, low = null, st = 0;
+  inn.innerHTML = Array.from({ length: Math.ceil(rows.length / CK) }, (_, c) => { let h = ''; const e = Math.min(rows.length, (c + 1) * CK); for(let i = c * CK; i < e; i++) h += `<div class="ed-l" data-n="${rows[i][2] || ''}">${esc(text(i))}</div>`; return `<div class="ed-ck" style="height:${(e - c * CK) * LH}px">${h}</div>`; }).join('');
+  const line = i => inn.children[(i / CK) | 0].children[i % CK];
+  const first = (arr, f2) => { let a = 0, b = arr.length; while(a < b){ const m = (a + b) >> 1; if(f2(arr[m])) b = m; else a = m + 1; } return a; };
+  function rowHtml(i){
+    const a = rows[i][0], end = rows[i][1], b = rows[i][3] ? end - 2 : end; let h = '', p = a, k = ql ? first(hits, x => x + ql > a) : 0;
+    const put = (s, e) => {   // aranan metin işaretlenir
+      while(ql && k < hits.length && hits[k] < e){ const x = Math.max(s, hits[k]), y = Math.min(e, hits[k] + ql); if(x > s) h += esc(src.slice(s, x)); if(y > x) h += `<mark${k === hi ? ' class="on"' : ''}>${esc(src.slice(x, y))}</mark>`; s = Math.max(s, y); if(hits[k] + ql <= e) k++; else return; }
+      if(e > s) h += esc(src.slice(s, e));
+    };
+    for(let t = first(toks, x => x[1] > a); t < toks.length && toks[t][0] < b; t++){ const x = Math.max(a, toks[t][0]), y = Math.min(b, toks[t][1]); if(x > p) put(p, x); h += `<i class="${toks[t][2]}">`; put(x, y); h += '</i>'; p = y; }
+    if(b > p) put(p, b);
+    if(end > b){ h += '<i class="e">'; put(b, end); h += '</i>'; }   // gömülü sayfanın \n kaçışı: soluk
+    return h;
+  }
+  const done = new Set();
+  const paint = c => { if(done.has(c) || !inn.children[c]) return; done.add(c); [...inn.children[c].children].forEach((d, k) => { d.innerHTML = rowHtml(c * CK + k); }); };
+  const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) paint([...inn.children].indexOf(e.target)); }), { root: code, rootMargin: '1200px 0px' });
+  [...inn.children].forEach(c => io.observe(c)); paint(0);
+  const repaint = () => { const c = (code.scrollTop / LH / CK) | 0; inn.querySelectorAll('mark').forEach(m => { const l = m.closest('.ed-l'); if(l) l.textContent = l.textContent; }); done.clear(); for(let k = c - 1; k <= c + 1; k++) paint(k); [...inn.children].forEach(x => { io.unobserve(x); io.observe(x); }); };
+  function active(i){ line(on).classList.remove('on'); on = i; line(i).classList.add('on'); let k = i; while(k > 0 && !rows[k][2]) k--; q('.ln').textContent = 'Satır ' + rows[k][2].toLocaleString('tr-TR'); }
+  const nowSec = () => { if(!sec) return; const top = Math.round(code.scrollTop / LH) + 1; let k = secs.length - 1; while(k >= 0 && secs[k][0] > top) k--; sec.value = String(k); };
+  code.addEventListener('scroll', () => { if(!st) st = requestAnimationFrame(() => { st = 0; nowSec(); }); }, { passive: true });
+  code.addEventListener('click', e => { const l = e.target.closest('.ed-l'); if(l && getSelection().isCollapsed) active([...inn.children].indexOf(l.parentNode) * CK + [...l.parentNode.children].indexOf(l)); });
+  if(sec) sec.addEventListener('change', () => { const i = +sec.value < 0 ? 0 : secs[+sec.value][0]; active(i); code.scrollTo(0, Math.max(0, i * LH)); });
+  // ---- Arama ----
+  function showHit(k){
+    const old = hi; hi = k;
+    [old, k].forEach(x => { if(x >= 0 && x < hits.length) for(let i = at(hits[x]), e = at(hits[x] + ql - 1); i <= e; i++){ paint((i / CK) | 0); line(i).innerHTML = rowHtml(i); } });
+    cnt.textContent = (k + 1).toLocaleString('tr-TR') + ' / ' + hits.length.toLocaleString('tr-TR') + (hits.length === MAX ? '+' : '');
+    const i = at(hits[k]); active(i);
+    const y = i * LH; if(y < code.scrollTop + LH || y > code.scrollTop + code.clientHeight - 3 * LH) code.scrollTop = Math.max(0, y - code.clientHeight / 3);
+    const m = line(i).querySelector('mark.on'); if(!m) return;
+// Yana kaydırma: mümkünse satır başı görünür kalır, gerekirse bulunan yer sığacak kadar kaydırılır
+    const r = m.getBoundingClientRect(), c = code.getBoundingClientRect(), x = r.left - c.left + code.scrollLeft, room = code.clientWidth - r.width - 60;
+    if(x < room) code.scrollLeft = 0;
+    else if(r.left < c.left + 90 || r.right > c.left + code.clientWidth - 20) code.scrollLeft = x - room;
+  }
+  function find(){
+    const t = fold(inp.value); hits = []; hi = -1; ql = t.length;
+    if(ql){ if(low === null) low = fold(src); for(let p = low.indexOf(t); p >= 0 && hits.length < MAX; p = low.indexOf(t, p + ql)) hits.push(p); }
+    el.querySelectorAll('.ed-find button').forEach(b => { b.hidden = !hits.length; });
+    cnt.textContent = ql && !hits.length ? 'yok' : '';
+    repaint();
+    if(hits.length){ const k = first(hits, x => x >= rows[on][0]); showHit(k < hits.length ? k : 0); }
+  }
+  const step = d => { if(hits.length) showHit((hi + d + hits.length) % hits.length); };
+  let ft = 0;
+  inp.addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(() => { ft = 0; find(); }, 120); });
+  inp.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ e.preventDefault(); if(ft){ clearTimeout(ft); ft = 0; find(); } else step(e.shiftKey ? -1 : 1); }
+    else if(e.key === 'Escape' && inp.value){ e.preventDefault(); inp.value = ''; clearTimeout(ft); ft = 0; find(); }
+  });
+  q('.ed-find').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(b) step(+b.dataset.s); });
+  // Kodun içindeyken Ctrl+F kodda arar; arama kutusundayken tarayıcının kendi araması açılır
+  el.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && document.activeElement !== inp){ e.preventDefault(); inp.focus(); inp.select(); } });
+  // Seçip kopyalama: asıl metinden alınır (bölünerek gösterilen uzun satıra fazladan satır sonu girmez)
+  code.addEventListener('copy', e => {
+    const s = getSelection(); if(!s.rangeCount || s.isCollapsed) return;
+    const r = s.getRangeAt(0), pos = (node, off) => {
+      const l = (node.nodeType === 1 ? node : node.parentNode).closest('.ed-l'); if(!l || !inn.contains(l)) return null;
+      const x = document.createRange(); x.selectNodeContents(l); x.setEnd(node, off);
+      const i = [...inn.children].indexOf(l.parentNode) * CK + [...l.parentNode.children].indexOf(l); return Math.min(rows[i][1], rows[i][0] + x.toString().length);
+    };
+    const a = pos(r.startContainer, r.startOffset), b = pos(r.endContainer, r.endOffset);
+    if(a === null || b === null || b <= a) return;
+    e.clipboardData.setData('text/plain', src.slice(a, b)); e.preventDefault();
+  });
+  active(0); nowSec();
+  return { el, code, end: () => { io.disconnect(); clearTimeout(ft); cancelAnimationFrame(st); } };
 }
 async function copy(f, btn){
   try{ await navigator.clipboard.writeText(f.code); const t = btn.textContent; btn.textContent = 'Kopyalandı ✓'; setTimeout(() => btn.textContent = t, 1400); }
