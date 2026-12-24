@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>TRB Follow Up</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="ikon.svg">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="manifest" href="uygulama.webmanifest">
+<style>
+:root{--bg:#EEF2F6;--surface:#FFFFFF;--ink:#0F1B2D;--muted:#55667D;--line:#E1E7EF;--accent:#1F5BD8;--on-accent:#FFFFFF;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0A1019;--surface:#111927;--ink:#E7EDF6;--muted:#93A2B8;--line:#223047;--accent:#6E9FFF;--on-accent:#0A1019;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:14px/1.45 'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif}
+.kutu{width:min(400px,calc(100vw - 32px));padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:14px;text-align:center}
+.kutu img{width:56px;height:56px;display:block;margin:0 auto 12px}
+h1{margin:0 0 4px;font-size:18px;font-weight:650;letter-spacing:-.01em}
+p{margin:0;color:var(--muted)}
+.dg{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.dg[hidden]{display:none}
+.btn{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;line-height:34px;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+</style>
+</head>
+<body>
+<div class="kutu"><img src="ikon.svg" alt=""><h1>TRB Follow Up</h1><p id="msg" aria-live="polite">Açılıyor…</p>
+  <div class="dg" id="dg" hidden><a class="btn primary" id="giris" href="../?git=trb">Portala git</a><button class="btn" id="yine" type="button">Yeniden dene</button></div></div>
+<script>
+/* TRB Follow Up'ın kalıcı adresi: sayfa yenilenebilir, masaüstüne uygulama olarak eklenebilir. Bu sayfada araç kodu yoktur; kod
+   giriş yapmış ve yetkisi olan kişi için şifreli arac.json'dan açılıp bu sayfaya yazılır. Kodun geldiği yer, sırayla:
+   1) portaldaki "Aç" (sayfa yenilenince önce 2)  2) bu bilgisayarda hatırlanan giriş  3) bu sekmede daha önce açılmış kopya */
+(() => {
+  const API = 'https://xsa9-portal.erenakdeniz642.workers.dev', KOPYA = 'xsa9_trb', $ = id => document.getElementById(id);
+  try{ document.documentElement.setAttribute('data-theme', localStorage.getItem('trb_rapor_araci_theme') === 'dark' ? 'dark' : 'light'); }catch(e){}
+  // Tarayıcının "yükle" teklifi araç yazılmadan gelirse saklanır; düğmesi araçta (Masaüstüne Ekle)
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.xsa9Kur = e; });
+
+  const te = new TextEncoder(), b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const hata = k => Object.assign(new Error(k), { k });
+  const hkdf = (raw, info, use, alg) => crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveBits', 'deriveKey'])
+    .then(k => { const p = { name:'HKDF', hash:'SHA-256', salt:new Uint8Array(32), info:te.encode(info) }; return alg ? crypto.subtle.deriveKey(p, k, alg, false, use) : crypto.subtle.deriveBits(p, k, 256); });
+  const coz = async (iv, ct, k) => crypto.subtle.decrypt({ name:'AES-GCM', iv:b64(iv) }, k, b64(ct));
+  // Portalın "Bu bilgisayarda hatırla" kaydı (portal/index.html, devDb): { ad, jeton, dışa aktarılamayan gizli anahtar }
+  const kayitliGiris = () => new Promise(ok => {
+    const o = indexedDB.open('xsa9-portal', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('k');
+    o.onerror = () => ok(null);
+    o.onsuccess = () => { const db = o.result, r = db.transaction('k').objectStore('k').get('dev'); r.onsuccess = () => { db.close(); ok(r.result || null); }; r.onerror = () => { db.close(); ok(null); }; };
+  });
+  async function sunucudan(d){
+    let r, j;
+    try{ r = await fetch(API + '/session', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ name:d.name, device:d.token }) }); j = await r.json(); }catch(e){ throw hata('net'); }
+    if(!r.ok) throw hata(j && j.error === 'session' ? 'giris' : 'net');
+    let arac; try{ const a = await fetch('arac.json?t=' + Date.now(), { cache:'no-store' }); if(!a.ok) throw 0; arac = await a.json(); }catch(e){ throw hata('net'); }
+    let anahtar;
+    try{
+      const g = j.grant, epk = await crypto.subtle.importKey('raw', b64(g.epk), { name:'ECDH', namedCurve:'P-256' }, false, []);
+      const k = await hkdf(await crypto.subtle.deriveBits({ name:'ECDH', public:epk }, d.pk, 256), 'xsa9-portal-grant', ['decrypt'], { name:'AES-GCM', length:256 });
+      const u = new Uint8Array(await coz(g.iv, g.ct, k));
+      if(u.length === 32) anahtar = await hkdf(u, 'xsa9-item:' + arac.id);   // admin: ana anahtar
+      else { const it = JSON.parse(new TextDecoder().decode(u)).items || {}; anahtar = it[arac.id] && b64(it[arac.id]); }
+    }catch(e){ throw hata('giris'); }
+    if(!anahtar) throw hata('yetki');
+    const z = await coz(arac.iv, arac.ct, await crypto.subtle.importKey('raw', anahtar, 'AES-GCM', false, ['decrypt']));
+    return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()).code;
+  }
+  const portaldan = () => { try{ return (window.opener && !opener.closed && opener.xsa9Trb && opener.xsa9Trb()) || null; }catch(e){ return null; } };
+  const kopya = v => { try{ if(v === undefined) return sessionStorage.getItem(KOPYA); if(v) sessionStorage.setItem(KOPYA, v); else sessionStorage.removeItem(KOPYA); }catch(e){} return null; };
+
+  async function kodBul(){
+    const nav = performance.getEntriesByType('navigation')[0], yenileme = !!nav && nav.type === 'reload';
+    const p = yenileme ? null : portaldan(); if(p) return p;
+    const d = await kayitliGiris().catch(() => null);
+    let err = null;
+    if(d){ try{ return await sunucudan(d); }catch(e){ err = e; } }
+    if(err && err.k === 'yetki'){ kopya(null); throw err; }
+    const q = portaldan() || kopya(); if(q) return q;
+    throw err || hata('giris');
+  }
+  const MSG = { giris:'Bu bilgisayarda giriş yapılmamış. Portalda "Bu bilgisayarda hatırla" seçili giriş yaparsan bundan sonra doğrudan açılır.',
+    yetki:'Bu hesabın TRB Follow Up yetkisi yok; admin ile görüş.', net:'Sunucuya ulaşılamadı; bağlantını kontrol et.' };
+  // Araç bu sayfanın yerine yazılır; sayfa tam yüklenmeden yazılırsa içine karışır
+  const yuklendi = new Promise(ok => { if(document.readyState === 'complete') ok(); else window.addEventListener('load', () => setTimeout(ok)); });
+  function ac(){
+    $('msg').textContent = 'Açılıyor…'; $('dg').hidden = true;
+    kodBul().then(async kod => {
+      kopya(kod); await yuklendi;
+      document.open(); document.write(kod.replace('<head>', '<head>\n<link rel="manifest" href="uygulama.webmanifest">')); document.close();
+    }).catch(e => {
+      $('msg').textContent = MSG[e.k] || 'Araç açılamadı (' + (e.message || e) + ').';
+      $('giris').textContent = e.k === 'giris' ? 'Giriş yap' : 'Portala git'; $('yine').hidden = e.k === 'giris'; $('dg').hidden = false;
+    });
+  }
+  $('yine').addEventListener('click', ac); ac();
+})();
+</script>
+</body>
+</html>

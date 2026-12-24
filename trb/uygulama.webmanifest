@@ -1,0 +1,18 @@
+{
+  "name": "TRB Follow Up",
+  "short_name": "TRB Follow Up",
+  "description": "Saatlik TRB Follow Up Excel raporu",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EEF2F6",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    { "src": "ikon-48.png", "sizes": "48x48", "type": "image/png" },
+    { "src": "ikon-96.png", "sizes": "96x96", "type": "image/png" },
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
