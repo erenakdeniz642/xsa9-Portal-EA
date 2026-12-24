@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>XSA9 Portal EA</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="ikon.svg">
+<link rel="apple-touch-icon" href="ikon-180.png">
 <style>
 :root{
   --bg:#EEF2F6; --surface:#FFFFFF; --surface-2:#F5F7FA;
@@ -34,7 +36,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:12px}
-.logo{width:34px;height:34px;border-radius:9px;border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:800;font-size:13px}
+.logo{width:34px;height:34px;flex:none;display:block}
 h1{margin:0;font-size:17px;font-weight:650}
 .sub{color:var(--muted);font-size:12px}
 .spacer{flex:1}
@@ -158,7 +160,7 @@ main.wide{max-width:1240px}
 </head>
 <body>
 <header>
-  <div class="logo">X9</div>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M7.6 7.6 24.4 24.4M24.4 7.6 7.6 24.4" stroke="var(--on-accent)" stroke-width="3.6" stroke-linecap="round" fill="none"/><g fill="var(--on-accent)"><circle cx="7.6" cy="7.6" r="3.2"/><circle cx="24.4" cy="7.6" r="3.2"/><circle cx="7.6" cy="24.4" r="3.2"/><circle cx="24.4" cy="24.4" r="3.2"/><circle cx="16" cy="16" r="4.6"/></g><circle cx="16" cy="16" r="2" fill="var(--accent)"/></svg>
   <div><h1>XSA9 Portal EA</h1><div class="sub" id="upd">Araçlar ve kodlar</div></div>
   <div class="spacer"></div>
   <button class="btn ghost small" id="themeBtn" type="button" title="Açık / koyu tema">Tema</button>
