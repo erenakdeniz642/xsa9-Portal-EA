@@ -157,6 +157,11 @@ main.wide{max-width:1240px}
 .prow{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
 .prow span{color:var(--muted)}
 .pgs{display:flex;flex-wrap:wrap;gap:4px}
+.ptema{align-items:center;padding:0 0 10px}
+.tseg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--input-line);border-radius:8px}
+.tseg button{height:24px;padding:0 11px;border:0;border-radius:6px;background:transparent;color:var(--ink-2);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.tseg button:hover{background:var(--surface-2)}
+.tseg button.on{background:var(--accent-soft);color:var(--accent)}
 .pmenu .pf{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
 .ppw{display:flex;flex-direction:column;gap:8px;padding:0 0 10px}
 .ppw input[type=password]{height:34px;width:100%;background:var(--input-bg);border:1px solid var(--input-line);border-radius:var(--radius-sm);padding:0 10px;font-size:13px}
@@ -192,12 +197,12 @@ main.wide{max-width:1240px}
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M7.6 7.6 24.4 24.4M24.4 7.6 7.6 24.4" stroke="var(--on-accent)" stroke-width="3.6" stroke-linecap="round" fill="none"/><g fill="var(--on-accent)"><circle cx="7.6" cy="7.6" r="3.2"/><circle cx="24.4" cy="7.6" r="3.2"/><circle cx="7.6" cy="24.4" r="3.2"/><circle cx="24.4" cy="24.4" r="3.2"/><circle cx="16" cy="16" r="4.6"/></g><circle cx="16" cy="16" r="2" fill="var(--accent)"/></svg>
   <div><h1>XSA9 Portal EA</h1><div class="sub" id="upd">Araçlar ve kodlar</div></div>
   <div class="spacer"></div>
-  <button class="btn ghost small" id="themeBtn" type="button" title="Açık / koyu tema">Tema</button>
   <div class="prof" id="prof" hidden>
     <button class="avatar" id="profBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Profil"></button>
     <div class="pmenu" id="profMenu" hidden role="menu">
       <div class="ph"><span class="avatar big" id="pAv"></span><div style="min-width:0"><div class="pn" id="pName"></div><div id="pRole"></div></div></div>
       <div class="pr" id="pRows"></div>
+      <div class="prow ptema"><span id="temaAd">Tema</span><div class="tseg" role="group" aria-labelledby="temaAd"><button type="button" data-th="light">Açık</button><button type="button" data-th="dark">Koyu</button></div></div>
       <form class="ppw" id="pwForm" hidden autocomplete="on">
         <input type="text" id="cName" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
         <input type="password" id="cOld" placeholder="Şu anki şifre" autocomplete="current-password" aria-label="Şu anki şifre">
@@ -313,11 +318,14 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 let data = null, cur = null;
 const sel = new Set();   // seçilen yükleyiciler (dosya adı)
 
-function applyTheme(t){ document.documentElement.setAttribute('data-theme', t); }
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('.tseg [data-th]').forEach(b => { const on = b.dataset.th === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
 try{ applyTheme(localStorage.getItem(THEME_KEY) || 'light'); }catch(e){ applyTheme('light'); }
-$('#themeBtn').addEventListener('click', () => {
-  const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  applyTheme(n); try{ localStorage.setItem(THEME_KEY, n); }catch(e){}
+document.querySelector('.tseg').addEventListener('click', e => {
+  const b = e.target.closest('[data-th]'); if(!b) return;
+  applyTheme(b.dataset.th); try{ localStorage.setItem(THEME_KEY, b.dataset.th); }catch(e2){}
 });
 
 const getJson = async u => { const r = await fetch(u + '?t=' + Date.now(), { cache:'no-store' }); if(!r.ok) throw new Error(r.status); return r.json(); };
